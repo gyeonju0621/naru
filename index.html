@@ -2,15 +2,15 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<script>/* old NARU v9 links (?screen=…, /home/, /web/) keep opening the old app */ if (/[?&](screen|st)=/.test(location.search)) location.replace("index-v9.html" + location.search + location.hash);</script>
-<base href="app/">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#F4F1EA">
 <title>NARU · 물보다 먼저</title>
 <!-- naru-b 작동 앱 (한국어, 2026-12-06). 영문 콘셉트 화면(concept/index.html · screens.html)과 같은 틀·글자 크기·색 규칙.
      빨강은 실제 경보(시연)에만, 연습은 늘 밝은 화면 + 연습 표시. 숫자는 모두 예시 시나리오 — 턱 21 cm만 실측.
      지도 그림(minimap.jpg)은 생성형 AI 콘셉트 이미지예요. 배경데이터가 아니에요.
-     ?from=leaflet : 리플렛 QR로 들어오면 '맑은 날 한 번 걸어 보기' 안내부터. ?s=home|walk|alerts|me|zoom|live 로 바로 열기. -->
+     ?from=leaflet : 리플렛 QR로 들어오면 '맑은 날 한 번 걸어 보기' 안내부터. ?s=nation|region|home|zoom|walk|alerts|me|live 로 바로 열기.
+     지도는 나라(대한민국) → 지역(광주) → 우리 동네 → 자리 순서로 들어가요. 나라·지역 윤곽은 geo.js(손으로 줄인 그림, 측량 자료 아님).
+     이 앱은 재난을 알려 주는 앱이에요. -->
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;400;500&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <style>
@@ -181,11 +181,57 @@
   .ld{position:absolute;bottom:80px;left:50%;width:80px;height:2px;margin-left:-40px;border-radius:1px;background:rgba(34,71,59,.16);overflow:hidden}
   .ld i{display:block;width:40%;height:2px;background:var(--jade-ink);animation:ld 1.4s ease-in-out infinite}
   @keyframes ld{from{transform:translateX(-100%)}to{transform:translateX(250%)}}
-  .toast{position:absolute;left:16px;right:16px;top:calc(env(safe-area-inset-top) + 12px);z-index:95;padding:14px 16px;border-radius:20px;background:rgba(255,255,255,.97);box-shadow:0 0 0 1px rgba(20,32,43,.08),0 18px 30px -18px rgba(20,32,43,.5);display:flex;gap:12px;align-items:flex-start;transform:translateY(-140%);transition:transform .4s}
+  .toast{position:absolute;left:16px;right:16px;top:calc(env(safe-area-inset-top) + 12px);z-index:95;padding:14px 16px;border-radius:20px;background:rgba(255,255,255,.97);box-shadow:0 0 0 1px rgba(20,32,43,.08),0 18px 30px -18px rgba(20,32,43,.5);display:flex;gap:12px;align-items:flex-start;visibility:hidden;transform:translateY(calc(-100% - 80px));transition:transform .4s,visibility 0s .4s}
   .framed .toast{top:56px}
-  .toast.on{transform:none}
+  .toast.on{visibility:visible;transform:none;transition:transform .4s}
   .toast .ap{flex:0 0 38px;height:38px;border-radius:10px;background:var(--paper);display:grid;place-items:center;box-shadow:inset 0 0 0 1px var(--hair)}
   .toast p{font:600 14px/1.35 Pretendard}.toast p small{display:block;font-weight:400;color:var(--mute);margin-top:2px}
+  /* nation / region map (L0 · L1) */
+  #dev{--pt:calc(env(safe-area-inset-top) + 20px)}
+  .framed #dev{--pt:64px}
+  .geoscr{padding:0!important;overflow:hidden}
+  #gcv{position:absolute;left:0;top:0;width:100%;height:62%;cursor:pointer;touch-action:manipulation;-webkit-mask-image:linear-gradient(180deg,#000 0,#000 91%,transparent 100%);mask-image:linear-gradient(180deg,#000 0,#000 91%,transparent 100%)}
+  #gch{transition:opacity .3s}#gch.out{opacity:0;pointer-events:none}
+  .gtop{position:absolute;left:24px;right:20px;top:var(--pt);pointer-events:none}
+  .gtop button{pointer-events:auto}
+  .gsub{margin-top:6px;font:500 12px/1.2 Pretendard;color:var(--meta)}
+  .crumbs{display:flex;align-items:center;gap:7px;height:24px;font:600 12px/1 Pretendard;letter-spacing:.02em;color:var(--meta)}
+  .crumbs button{height:32px;margin:-4px 0;font:inherit;letter-spacing:inherit;color:inherit}
+  .crumbs button.on{color:var(--ink)}
+  .crumbs i{font-style:normal;opacity:.55}
+  .chip{display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 11px 0 12px;border-radius:14px;background:rgba(255,255,255,.7);box-shadow:0 0 0 1px rgba(20,32,43,.1);font:600 12px/1 Pretendard;color:var(--meta);white-space:nowrap}
+  .grow{display:flex;justify-content:space-between;align-items:center}
+  .cmenu{position:absolute;left:118px;top:76px;width:168px;padding:6px;border-radius:16px;z-index:5;pointer-events:auto}
+  .cmenu[hidden]{display:none}
+  .cmenu button{display:flex;justify-content:space-between;align-items:center;width:100%;height:42px;padding:0 12px;border-radius:10px;font:500 15px/1 Pretendard;text-align:left}
+  .cmenu button.on{font-weight:600;background:var(--celadon-soft);color:var(--jade-ink)}
+  .lg{position:absolute;left:24px;top:calc(62% - 36px);display:flex;align-items:flex-start;gap:14px;pointer-events:none;font:500 11px/1 Pretendard;color:#4E5560}
+  .lg .rp{width:92px}
+  .lg .rp div{display:flex;border-radius:3px;overflow:hidden;background:#FCFBF8;box-shadow:0 0 0 1px rgba(20,32,43,.16)}
+  .lg .rp i{flex:1;height:6px}
+  .lg .rp p{display:flex;justify-content:space-between;margin-top:5px}
+  .lg .w{display:flex;align-items:center;gap:6px;margin-top:-2px}
+  .lg .w i{width:14px;height:9px;border-radius:50%;background:rgba(47,88,120,.55);box-shadow:inset 0 0 0 1px #2F5878}
+  #gch .lg,#gch .gsub,#gch .gbot{transition:opacity .3s}#gch.sel .lg,#gch.sel .gsub,#gch.sel .gbot{opacity:0;pointer-events:none}
+  .gbot{position:absolute;left:0;right:0;top:62%;bottom:0;padding:2px 0 104px;overflow-y:auto;scrollbar-width:none}
+  .gbot::-webkit-scrollbar{display:none}
+  .fcards{display:flex;gap:10px;overflow-x:auto;padding:12px 24px 16px;scrollbar-width:none}
+  .fcards::-webkit-scrollbar{display:none}
+  .fc{flex:0 0 150px;padding:13px 14px 12px;border-radius:16px;background:#fff;box-shadow:0 0 0 1px rgba(20,32,43,.07);text-align:left}
+  .fc .n{font:600 13px/1.2 Pretendard;white-space:nowrap}
+  .fc .m{margin-top:8px;font:400 11.5px/1.2 Pretendard;color:var(--mute)}
+  .gsh{top:auto;max-height:50%;z-index:35;padding-bottom:0;transform:translateY(112%);transition:transform .42s cubic-bezier(.2,.7,.2,1)}
+  .gsh.on{transform:none}
+  .gsh.sm{display:flex;flex-direction:column;min-height:38%;padding-bottom:calc(env(safe-area-inset-bottom) + 28px)}
+  .gx{flex:0 0 30px;display:grid;place-items:center;width:30px;height:30px;border-radius:15px;background:rgba(20,32,43,.06);color:var(--meta)}
+  .watch{position:absolute;right:0;top:12px;display:flex;align-items:center;gap:7px;font:600 12px/1 Pretendard;letter-spacing:.04em;color:var(--jade-ink);pointer-events:none}
+  .watch i{width:6px;height:6px;border-radius:3px;background:var(--jade)}
+  .hrs{display:flex;justify-content:space-between;margin-top:6px;font:400 11px/1 Pretendard;color:var(--mute)}
+  .hrs span:nth-child(2){color:var(--ink);font-weight:600;margin-left:8%}
+  .frow{display:flex;justify-content:space-between;align-items:baseline;padding:9px 0 8px;border-bottom:1px solid var(--hair)}
+  .frow p{font:600 15px/1.2 Pretendard}.frow .num{font-size:22px}
+  .stick{position:sticky;bottom:0;margin-top:6px;padding:12px 0 calc(env(safe-area-inset-bottom) + 18px);background:linear-gradient(180deg,rgba(244,241,234,0),var(--paper) 14px)}
+  .zin{animation:zin .7s cubic-bezier(.2,.7,.2,1) both}@keyframes zin{from{opacity:0;transform:scale(.7)}}
   .fade-in{animation:fi .35s ease both}@keyframes fi{from{opacity:0;transform:translateY(6px)}}
 </style>
 </head>
@@ -219,6 +265,8 @@
   <div class="hi"></div>
 </div>
 
+<script>window.onerror = function (m, s, l) { document.documentElement.dataset.err = (document.documentElement.dataset.err || '') + m + ' (line ' + l + ') | '; if (/[?&]debug=1/.test(location.search)) { var e = document.createElement('pre'); e.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:999;margin:0;padding:8px;background:#fff;color:#14202B;font:12px/1.4 monospace;white-space:pre-wrap'; e.textContent = m + ' (line ' + l + ')'; document.body && document.body.appendChild(e); } };</script>
+<script src="geo.js"></script>
 <script>
 /* ───────────── data (all example values; curb 21 cm is the measured one) ───────────── */
 const HOURS = ['17시','18시','19시','20시','21시','22시','23시','0시','1시'];   // index 5 = 지금
@@ -244,7 +292,7 @@ const lvlOf = mm => mm < 3 ? 0 : mm < 15 ? 1 : mm < 30 ? 2 : 3;
 const LVL = ['약한 비','보통 비','강한 비','매우 강한 비'];
 const depth = (s, r) => Math.max(0, Math.round((r - s.base) * s.k));
 const cum = i => RAIN.slice(0, i + 1).reduce((a, b) => a + b, 0);
-const riskOf = r => r < 4.5 ? ['낮음','지금은 움직이지 않아도 돼요. 바뀌는 순간 바로 알려 드려요.'] : r < 5.5 ? ['주의','짐은 하나만. 신발을 신고 기다려요.'] : ['높음','물이 오기 전에 큰길로 가요.'];
+const riskOf = r => r < 4.5 ? ['낮음','아직 움직이지 않아도 돼요. 바뀌는 순간 바로 알려 드려요.'] : r < 5.5 ? ['주의','짐은 하나만. 신발을 신고 기다려요.'] : ['높음','물이 오기 전에 큰길로 가요.'];
 
 /* ───────────── icons / helpers ───────────── */
 const IC = { map:'<path d="M3.5 6.5 9 4.5l6 2 5.5-2v13l-5.5 2-6-2-5.5 2z"/><path d="M9 4.5v13M15 6.5v13"/>', walk:'<circle cx="6" cy="18" r="2.2"/><circle cx="18" cy="6" r="2.2"/><path d="M8 17.2c6-1 2.5-9.4 8-10.4"/>', bell:'<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.8h-15z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/>', me:'<circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/>',
@@ -253,15 +301,14 @@ const ico = (k, s = 21) => `<svg class="ico" viewBox="0 0 24 24" style="width:${
 const WM = (w, c = '#22473B', sw = 2.2) => `<svg class="wm" viewBox="0 0 156 34" width="${w}" aria-label="NARU"><g stroke="${c}" stroke-width="${sw}"><path d="M4 31V4l22 27V4"/><path d="M44 31L57.5 4L71 31"/><path d="M90 31V4h11.5a8.5 8.5 0 0 1 0 17H90M102 21l10 10"/><path d="M130 4v15.5a11 11 0 0 0 22 0V4"/></g></svg>`;
 const BK = (fn) => `<button class="bk" onclick="${fn}" aria-label="뒤로">${ico('back', 18)}</button>`;
 const $ = s => document.querySelector(s);
-const VAN = (w, dk) => { const ink = dk ? '#E9EEEB' : '#14202B', body = dk ? '#1C2126' : '#FBFAF7', glass = dk ? '#2A3238' : '#DCE7E3', mint = '#9CC3B3';
-  // NARU 72 = her 3D-printed prototype: a low rounded pod shell, open rib cage along the side, a round disc on the roof, no visible wheels.
-  return `<svg viewBox="0 0 300 150" width="${w}" style="display:block;max-width:100%"><ellipse cx="152" cy="126" rx="128" ry="5" fill="${ink}" fill-opacity=".12"/><path d="M16 118C10 84 52 44 130 38C214 32 282 62 288 104C290 116 284 120 272 120H28C20 120 17 120 16 118Z" fill="${body}" stroke="${ink}" stroke-width="2" stroke-linejoin="round"/><path d="M58 72C84 56 118 50 146 50C152 50 154 54 154 60V88C154 92 151 94 147 94H66C56 94 50 84 58 72Z" fill="${glass}" stroke="${ink}" stroke-width="1.6"/><path d="M166 52C196 52 228 60 248 74C256 80 254 92 244 92H170C166 92 164 90 164 86V56C164 53 165 52 166 52Z" fill="${glass}" stroke="${ink}" stroke-width="1.6"/><path d="M98 54C92 66 90 80 92 94M206 56C212 68 214 80 212 92" fill="none" stroke="${ink}" stroke-width="2.4" stroke-linecap="round"/><path d="M22 106C70 100 120 99 170 100C214 101 252 103 286 108" fill="none" stroke="${mint}" stroke-width="8" stroke-linecap="round"/><path d="M24 98C60 70 90 62 120 60" fill="none" stroke="${ink}" stroke-opacity=".35" stroke-width="1.2" stroke-linecap="round"/><ellipse cx="150" cy="36" rx="34" ry="6.5" fill="${body}" stroke="${ink}" stroke-width="1.8"/><path d="M116 36v-4M184 36v-4" stroke="${ink}" stroke-width="1.8"/><ellipse cx="150" cy="32" rx="34" ry="6.5" fill="${body}" stroke="${ink}" stroke-width="1.8"/><path d="M140 31.5a10 3 0 0 1 20 0M144 31.8a6 1.8 0 0 1 12 0" fill="none" stroke="${ink}" stroke-opacity=".45" stroke-width="1.1"/><text x="40" y="116" font-family="IBM Plex Mono" font-weight="500" font-size="9.5" letter-spacing="1.4" fill="${ink}">NARU 72</text><circle cx="281" cy="96" r="3.5" fill="#E8A15A"/><g fill="none" stroke="${ink}" stroke-width="1.5" stroke-linecap="round"><circle cx="186" cy="76" r="4.5"/><path d="M186 70.5v-5h5.5"/><circle cx="186" cy="61" r="2.3"/></g></svg>`; };
 
 /* ───────────── frame fit ───────────── */
 const framed = () => innerWidth > 520 && !matchMedia('(pointer:coarse)').matches;
 function fit() { document.documentElement.classList.toggle('framed', framed());
   if (framed()) document.documentElement.style.setProperty('--fit', Math.min(1, (innerHeight - 40) / 868, (innerWidth - 40) / 414).toFixed(3)); }
-addEventListener('resize', () => { fit(); rains.forEach(r => r.size()); if (Z.open) zLayout(false); });
+addEventListener('resize', () => { fit(); rains.forEach(r => r.size()); if (Z.open) zLayout(false);
+  if (G.on && G.cv && (G.cv.clientWidth !== G.W || G.cv.clientHeight !== G.H)) { const a = S.lv ? G.k1 : G.k0; gSize(); const f = (S.lv ? G.k1 : G.k0) / a;
+    if (G.an) { G.an.to.k *= f; G.an.from.k *= f; } else G.cam.k *= f; const e = $('#gsh'); if (e && e.classList.contains('on')) G.sheetY = e.offsetTop; } });
 
 /* ───────────── rain on the block (canvas) ───────────── */
 // Drops fall onto points inside the block's top face and leave a small ring there. map(u,v) turns image fractions into canvas px.
@@ -291,21 +338,28 @@ function Rain(cv, map, scaleFn, inv) {
 const rains = [];
 
 /* ───────────── state + router ───────────── */
-const S = { tab: 'home', t: NOW, spot: 'home', walk: null, van: false, wheel: true, alertsOn: true, nightOn: true, seenLeaflet: false };
-function setTab(t) { S.tab = t; renderTab(); render(); }
+const S = { tab: 'home', t: NOW, spot: 'home', walk: null, lv: 0, ov: false, alertsOn: true, nightOn: true, seenLeaflet: false };
+// history: every step the app opens (a level down, a sheet, the zoom, an overlay) is one entry, so the phone's back button closes it. Closing by a button takes the entry away again.
+const HS = { n: 0, skip: 0 };
+function hPush() { try { history.pushState({ n: ++HS.n }, ''); } catch (e) {} }
+function hPop(k = 1) { k = Math.min(k, HS.n); if (k < 1) return; HS.n -= k; HS.skip++; try { history.go(-k); } catch (e) { HS.skip--; } }
+addEventListener('popstate', e => { if (HS.skip) { HS.skip--; return; } const n = e.state && e.state.n || 0; if (n > HS.n) { HS.n = n; return; } HS.n = n; goUp(true); });
+function setTab(t) { if (S.tab === 'home' && S.lv < 2) gClear(); S.tab = t; renderTab(); render(); }
 function renderTab() {
   $('#tab').innerHTML = [['home', 'map', '지도'], ['walk', 'walk', '걷기'], ['alerts', 'bell', '알림'], ['me', 'me', '나']]
     .map(([k, i, n]) => `<button class="${k === S.tab ? 'on' : ''}${k === 'walk' && !S.walkDone ? ' dot' : ''}" onclick="setTab('${k}')" aria-label="${n}">${ico(i)}<span>${n}</span></button>`).join(''); }
 function render() { rains.forEach(r => r.stop()); rains.length = 0;
-  const v = $('#view'); v.innerHTML = `<div class="scr">${VIEWS[S.tab]()}</div>`; $('#dev').classList.remove('dk');
-  if (S.tab === 'home') homeMount(); }
+  G.on = false; cancelAnimationFrame(G.raf);
+  const geo = S.tab === 'home' && S.lv < 2, v = $('#view'); v.innerHTML = `<div class="scr${geo ? ' geoscr' : ''}">${VIEWS[S.tab]()}</div>`; $('#dev').classList.remove('dk');
+  if (S.tab === 'home') geo ? geoMount() : homeMount(); }
 
 /* ───────────── HOME ───────────── */
 const VIEWS = {};
-VIEWS.home = () => { const r = RAIN[NOW], [risk, say] = riskOf(RIVER[NOW]);
+VIEWS.home = () => { if (S.lv < 2) return `<canvas id="gcv" role="img" aria-label="대한민국 입체 지도 · 비와 물이 찬 곳 (예시)"></canvas><div id="gch"></div><div class="zsheet gsh" id="gsh"></div>`;
+  const r = RAIN[NOW], [risk, say] = riskOf(RIVER[NOW]), zin = S.zin ? ' zin' : ''; S.zin = false;
   return `
-  <div class="sec" style="align-items:center;height:24px">${WM(72)}<p class="k-ey" style="display:flex;align-items:center;gap:7px;color:var(--jade-ink)"><span style="width:6px;height:6px;border-radius:3px;background:var(--jade)"></span>강 지켜보는 중</p></div>
-  <div class="mmw">
+  <div class="grow" style="padding:0 20px 0 24px">${crumbs()}${WM(54)}</div>
+  <div class="mmw${zin}">
     <div class="mm mask" id="mm" role="button" tabindex="0" aria-label="지도 확대해서 강수량 보기">
       <img src="minimap.jpg" alt=""><canvas id="hrain"></canvas>
     </div>
@@ -315,6 +369,7 @@ VIEWS.home = () => { const r = RAIN[NOW], [risk, say] = riskOf(RIVER[NOW]);
     <div class="pin" style="left:62.5%;top:68.85%;--c:var(--jade)"><span class="bb"><small>01</small>큰길</span><span class="st" style="height:12px"></span><span class="ds"></span></div>
     <div class="place"><div class="ph"></div><div><p class="t">강변아파트 · 101동</p><p class="s">지금 여기 · 7층</p></div></div>
     <div class="note">강 <b>6.0 m</b>일 때<br>주차장 약 <b>45 cm</b> · 예시</div>
+    <p class="watch"><i></i>강 지켜보는 중</p>
     <span class="hint">눌러서 확대 ↗</span>
   </div>
   <button class="rain" onclick="openZoom('home')" aria-label="강수량 자세히">
@@ -327,18 +382,279 @@ VIEWS.home = () => { const r = RAIN[NOW], [risk, say] = riskOf(RIVER[NOW]);
     <p class="num" style="font-size:60px;line-height:.8;color:var(--jade-ink);font-family:Pretendard;font-weight:300;letter-spacing:-.04em">${risk}</p>
     <p style="width:190px;font:400 15px/1.45 Pretendard;color:#3B4651">${say}</p>
   </div>
+  ${risk === '낮음' ? `<p class="pad" style="margin-top:14px;font:400 13px/1.5 Pretendard;color:var(--meta)">영산강 아래쪽은 물이 찼어요(예시). 우리 동네는 아직 강 ${RIVER[NOW].toFixed(1)} m예요.</p>` : ''}
   <div class="sec" style="margin-top:30px"><p class="k-ey">어디로 갈지</p><button class="k-ey" style="color:var(--jade-ink)" onclick="setTab('walk')">한 번 걸어 보기 ↗</button></div>
   <div class="pad" style="margin-top:12px">
     <button class="rt" onclick="openZoom('road')"><i>01</i><p>큰길, 마른 땅<small>물이 오기 전에</small></p><b class="d">115<span>m</span></b></button>
     <button class="rt" onclick="openZoom('b103')"><i>02</i><p>103동 3층<small>물이 먼저 오면</small></p><b class="d">40<span>m</span></b></button>
   </div>
-  <p class="pad exm">거리·수위·강수량은 예시 값이에요. 보도 턱 21 cm만 실제로 잰 값이에요.</p>`; };
+  <p class="pad exm">거리·수위·강수량은 예시 값이에요. 보도 턱 21 cm만 실제로 잰 값이에요. 지도와 단지 사진은 생성형 AI 콘셉트 이미지예요.</p>`; };
 function homeMount() { const mm = $('#mm'), cv = $('#hrain');
   const r = Rain(cv, (u, v) => [u * cv.clientWidth, v * cv.clientHeight]); r.set(RAIN[NOW]); rains.push(r);
   const go = e => { const b = mm.getBoundingClientRect(); const u = (e.clientX - b.left) / b.width, v = (e.clientY - b.top) / b.height; openZoom(nearest(u, v).id, [u, v]); };
   mm.addEventListener('click', go); mm.addEventListener('keydown', e => { if (e.key === 'Enter') openZoom('home'); }); }
 function inQ([u, v]) { const q = QUAD; let c = false; for (let i = 0, j = 3; i < 4; j = i++) { const [xi, yi] = q[i], [xj, yj] = q[j]; if ((yi > v) !== (yj > v) && u < (xj - xi) * (v - yi) / (yj - yi) + xi) c = !c; } return c; }
 const nearest = (u, v) => SPOTS.reduce((a, s) => ((s.x - u) ** 2 + (s.y - v) ** 2 < (a.x - u) ** 2 + (a.y - v) ** 2 ? s : a));
+
+/* ───────────── NATION → REGION (L0 나라 · L1 지역) ─────────────
+   One canvas, drawn in 2D with a tilted-table projection of lon/lat (north up): x = lon·cos(38°), y = lat·SY, height lifts straight up.
+   The peninsula is a slab (stacked wall + paper top) floating over the sea plane; neighbours lie flat and soft on the plane.
+   Every number here is an example scenario (예시). Outlines come from geo.js (hand-simplified, not survey data). */
+const K = GEO.korea, GJ = K.gwangju, CR = Math.cos(GEO.latRef * Math.PI / 180), SY = .66;
+const REG = {}, NB = {}; K.regions.forEach(r => REG[r.id] = r); GEO.neighbours.forEach(n => NB[n.id] = n);
+const NR = { gyeonggi: 10, gangwon: 2, chungbuk: 21, chungnam: 16, jeonbuk: 24, jeonnam: 32, gyeongbuk: 6, gyeongnam: 14, jeju: 1,
+  seoul: 12, incheon: 8, sejong: 19, daejeon: 17, daegu: 5, ulsan: 4, busan: 15, gwangju: RAIN[NOW] };      // mm/시간 지금, 예시
+const GR = { gwangsan: 31, buk: 18, seo: 19, dong: 12, nam: 13 };                                             // 광주 다섯 구, 예시
+const ISLE = { ulleung: 'gyeongbuk', dokdo: 'gyeongbuk', ganghwa: 'incheon', yeongjong: 'incheon', baengnyeong: 'incheon', jindo: 'jeonnam', wando: 'jeonnam', jaeun: 'jeonnam', bigeum: 'jeonnam', namhae: 'gyeongnam', geoje: 'gyeongnam' };
+const NBLAB = { china: [125.2, 41.45], japan: [130.9, 33.3], russia: [133.4, 44.2] };      // a point inside each neighbour
+const NBEDGE = { china: [0, 0, '↖'], russia: [1, 0, '↗'], japan: [1, 1, '↘'] };            // where the name is pinned when that point is out of view (right?, bottom?, arrow)
+const NBCAM = { china: [124.3, 39.3], japan: [131.2, 35.2], russia: [132.0, 41.3] };       // where the camera rests when a neighbour is chosen
+const RLAB = { jeonnam: [126.95, 34.75], chungbuk: [127.78, 36.33] };      // label points moved clear of the markers
+const GLAB = { seo: [-.009, -.021], buk: [.022, -.012] };                  // 광주 구 names nudged clear of the depth tags (lon, lat)
+const FTAG = { gurye: [1, 1], ys: [-1, 1] };                                // which side the depth tag sits on (default: up-right)
+const serie = now => RAIN.map(v => Math.round(v / RAIN[NOW] * now));          // same curve as the block's, scaled
+const along = (ln, f) => { const u = f * (ln.length - 1), i = Math.min(ln.length - 2, Math.floor(u)), t = u - i; return [ln[i][0] + (ln[i + 1][0] - ln[i][0]) * t, ln[i][1] + (ln[i + 1][1] - ln[i][1]) * t]; };
+const pip = (p, r) => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const a = r[i], b = r[j]; if ((a[1] > p[1]) !== (b[1] > p[1]) && p[0] < (b[0] - a[0]) * (p[1] - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
+const bbox = r => r.reduce((b, p) => [Math.min(b[0], p[0]), Math.min(b[1], p[1]), Math.max(b[2], p[0]), Math.max(b[3], p[1])], [999, 999, -999, -999]);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), sstep = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const YS = GJ.rivers[0].line, GC = GJ.rivers[2].line;
+const FLOODS = [   // 물이 찬 곳 — 강가 낮은 땅, 모두 예시
+  { id: 'gurye', r: 'jeonnam', name: '구례 섬진강변', short: '섬진강변', p: [127.47, 35.21], cm: 41 },
+  { id: 'ys', r: 'gwangju', name: '광주 영산강변', short: '영산강변', p: along(YS, .62), cm: 34 },
+  { id: 'miho', r: 'chungbuk', name: '청주 미호강변', short: '미호강변', p: [127.46, 36.70], cm: 28 },
+  { id: 'han', r: 'seoul', name: '서울 한강변 낮은 땅', short: '한강변', p: [126.95, 37.525], cm: 21 },
+  { id: 'nakdong', r: 'busan', name: '부산 낙동강 하구', short: '낙동강 하구', p: [128.975, 35.13], cm: 16 },
+  { id: 'gjc', r: 'gwangju', name: '광주 광주천 아래쪽', short: '광주천', p: GC[GC.length - 2], cm: 12 },
+].sort((a, b) => b.cm - a.cm);
+const HOME_P = (() => { const p = along(YS, .17); return [p[0] + .022, p[1] - .006]; })();          // 강변아파트: 영산강 옆, 예시 자리
+const WET = K.regions.reduce((a, r) => NR[r.id] > NR[a.id] ? r : a);
+const HOME_GU = (GJ.gu.find(g => pip(HOME_P, g.poly)) || GJ.gu[1]).id;
+const SEA = '#E2E8E5', TOPC = '#FCFBF8', NORTHC = '#EAECE8', WALL = '#AAB5B1', WALLD = '#87948F', INK = '#14202B', DEEP = '#2F5878', MINT = '#9CC3B3';
+const TINT = [.10, .30, .55, .85].map(a => `rgba(94,143,184,${a})`);              // one ramp of --water: 약한 · 보통 · 강한 · 매우 강한
+const TINTO = [.10, .30, .55, .85].map(a => `rgb(${[[252, 94], [251, 143], [248, 184]].map(([p, w]) => Math.round(p + (w - p) * a)).join(',')})`);   // the same ramp over the paper top, opaque (label halos)
+const GJB = bbox(GJ.outline);
+const mkSet = (list, mmOf, total) => { let sum = 0; const s = list.map(r => { const b = bbox(r.poly); sum += mmOf(r) * (b[2] - b[0]) * (b[3] - b[1]); return { poly: r.poly, b, acc: sum }; }); s.sum = sum; s.rate = total; return s; };
+const RSET = [mkSet(K.regions, r => NR[r.id] * (lvlOf(NR[r.id]) < 2 ? .5 : 1), 2.8), mkSet(GJ.gu, g => GR[g.id], 1.4)];
+
+const G = { on: false, cv: null, c: null, W: 0, H: 0, d: 1, oy: 0, k0: 60, k1: 880, cam: { lon: 128.45, lat: 37.15, k: 60 }, an: null, g: 0, busy: false,
+  sel: null, selD: null, selA: 0, nb: null, nbD: null, nbA: 0, spot: null, gu: null, drops: [], rings: [], P: new Map(), pk: '', soft: {}, raf: 0, top: [14, 20],
+  late: [], nbHit: [], homeHit: null, sheetY: 1e9, hy: 110 };      // hy = where the header text ends (measured), sheetY = where an open sheet begins
+const camN = () => ({ lon: 128.45, lat: 37.15, k: G.k0 });      // a little east of the peninsula, so Kyushu is in the frame
+const camR = () => ({ lon: (GJB[0] + GJB[2]) / 2, lat: (GJB[1] + GJB[3]) / 2 + (G.H * .545 + 20 - G.oy) / (G.k1 * SY), k: G.k1 });
+const camH = () => ({ lon: HOME_P[0], lat: HOME_P[1], k: G.k1 * 3.4 });
+function gSize() { const cv = G.cv; if (!cv) return; G.d = Math.min(2, devicePixelRatio || 1); G.W = cv.clientWidth; G.H = cv.clientHeight; if (!G.W) return;
+  cv.width = Math.round(G.W * G.d); cv.height = Math.round(G.H * G.d); G.oy = G.H * .535; G.pk = '';
+  G.k0 = Math.min((G.H - 112) / (9.95 * SY), (G.W - 56) / (6.7 * CR)) * 1.1;
+  G.k1 = Math.min((G.W - 44) / ((GJB[2] - GJB[0]) * CR), (G.H - 250) / ((GJB[3] - GJB[1]) * SY)); }
+const gxy = (p, h = 0) => [G.W / 2 + (p[0] - G.cam.lon) * CR * G.cam.k, G.oy - (p[1] - G.cam.lat) * G.cam.k * SY - h];
+const gInv = (x, y, h = 0) => [G.cam.lon + (x - G.W / 2) / (CR * G.cam.k), G.cam.lat - (y + h - G.oy) / (G.cam.k * SY)];
+function gp(r, open) { let p = G.P.get(r); if (!p) { p = new Path2D(); for (let i = 0; i < r.length; i++) { const x = G.W / 2 + (r[i][0] - G.cam.lon) * CR * G.cam.k, y = G.oy - (r[i][1] - G.cam.lat) * G.cam.k * SY; i ? p.lineTo(x, y) : p.moveTo(x, y); } if (!open) p.closePath(); G.P.set(r, p); } return p; }
+function gpH(reg) { let p = G.P.get(reg); if (!p) { p = new Path2D(); p.addPath(gp(reg.poly)); (reg.holes || []).forEach(h => p.addPath(gp(h))); G.P.set(reg, p); } return p; }
+// soft layer: things that lie on the sea plane, a little out of focus (neighbours, contact shadow). ctx.filter where it exists, a small upscaled canvas elsewhere.
+function gSoft(id, key, blur, draw) { const o = G.soft[id] || (G.soft[id] = document.createElement('canvas')); if (o._k === key) return o; o._k = key;
+  const fine = !G.an && G.filterOK, sc = fine ? G.d : .3, w = Math.ceil(G.W * sc), h = Math.ceil(G.H * sc); if (o.width !== w || o.height !== h) { o.width = w; o.height = h; }
+  const x = o.getContext('2d'); x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.clearRect(0, 0, w, h); if (G.filterOK) x.filter = fine ? `blur(${blur * G.d}px)` : 'none';
+  x.save(); x.setTransform(sc, 0, 0, sc, 0, 0); draw(x); x.restore(); return o; }
+function gFly(to, dur, g1, done, fade) { if (!fade && G.cv) G.cv.style.opacity = 1; G.an = { from: { ...G.cam }, to, dur, g0: G.g, g1, done, fade, t0: 0 }; }
+const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+function gFrame(ts) { if (!G.on) return; G.raf = requestAnimationFrame(gFrame);
+  if (document.hidden || Z.open || $('#ov').classList.contains('on')) return;
+  if (!G.W) { gSize(); if (!G.W) return; G.cam = S.lv ? camR() : camN(); }
+  const a = G.an;
+  if (a) { if (!a.t0) a.t0 = ts; const t = clamp((ts - a.t0) / a.dur, 0, 1), e = ease(t), k = Math.exp(Math.log(a.from.k) + (Math.log(a.to.k) - Math.log(a.from.k)) * e);
+    if (a.to.k >= a.from.k) { const s = (1 - e) * a.from.k / k; G.cam = { lon: a.to.lon + (a.from.lon - a.to.lon) * s, lat: a.to.lat + (a.from.lat - a.to.lat) * s, k }; }
+    else { const s = e * a.to.k / k; G.cam = { lon: a.from.lon + (a.to.lon - a.from.lon) * s, lat: a.from.lat + (a.to.lat - a.from.lat) * s, k }; }
+    G.g = a.g0 + (a.g1 - a.g0) * e;
+    if (a.fade) G.cv.style.opacity = a.fade === 'out' ? 1 - clamp((t - .68) / .32, 0, 1) : clamp(t / .45, 0, 1);
+    if (t >= 1) { G.cam = { ...a.to }; G.an = null; if (a.fade === 'in') G.cv.style.opacity = 1; a.done && a.done(); if (!G.on) return; } }
+  if (G.sel && G.selD !== G.sel) { G.selD = G.sel; G.selA = Math.min(G.selA, .15); } G.selA += ((G.sel ? 1 : 0) - G.selA) * .16; if (!G.sel && G.selA < .01) G.selD = null;
+  if (G.nb && G.nbD !== G.nb) { G.nbD = G.nb; G.nbA = Math.min(G.nbA, .1); } G.nbA += ((G.nb ? 1 : 0) - G.nbA) * .12; if (!G.nb && G.nbA < .01) G.nbD = null;
+  gDraw(); }
+// land first, then the rain, then everything that must stay readable on top of the rain (names, tags, markers: G.late)
+function gDraw() { const c = G.c; c.setTransform(G.d, 0, 0, G.d, 0, 0); c.globalAlpha = 1; c.fillStyle = SEA; c.fillRect(0, 0, G.W, G.H);
+  const key = G.cam.lon + ',' + G.cam.lat + ',' + G.cam.k; if (key !== G.pk) { G.pk = key; G.P = new Map(); }
+  const aN = 1 - sstep(.3, .75, G.g), aR = sstep(.4, .95, G.g); G.late.length = 0; G.nbHit.length = 0; G.homeHit = null;
+  if (aN > .01) gNation(aN); if (aR > .01) gRegion(aR);
+  gRainStep(); gRainDraw([aN, aR]); G.late.forEach(f => f()); c.setTransform(G.d, 0, 0, G.d, 0, 0); c.globalAlpha = 1;
+  // a sea-coloured veil keeps the header readable where the land runs under it: light in the base view, nearly solid when zoomed in or looking at a neighbour
+  const v = Math.max(sstep(1.05, 1.3, G.cam.k / G.k0), G.nbA), vh = G.hy + 18 + 44 * v;
+  if (aN > .01) { const gr = c.createLinearGradient(0, 0, 0, vh); gr.addColorStop(0, `rgba(226,232,229,${(.8 + .17 * v) * aN})`); gr.addColorStop(.7, `rgba(226,232,229,${(.62 + .32 * v) * aN})`); gr.addColorStop(1, 'rgba(226,232,229,0)'); c.fillStyle = gr; c.fillRect(0, 0, G.W, vh); } }
+function gText(t, x, y, o = {}) { const c = G.c; c.font = `${o.w || 600} ${o.s || 11}px Pretendard, system-ui, sans-serif`; c.textAlign = o.al || 'center'; c.textBaseline = 'middle';
+  if (o.halo) { c.lineJoin = 'round'; c.lineWidth = 3; c.strokeStyle = o.halo; c.strokeText(t, x, y); } c.fillStyle = o.c || 'rgba(20,32,43,.82)'; c.fillText(t, x, y); }
+function gTag(t, x, y, al, dark, h = 20) { const c = G.c, pd = h < 20 ? 6 : 7; c.font = '600 11px Pretendard, system-ui, sans-serif'; const w = c.measureText(t).width + pd * 2, x0 = al === 'right' ? x - w : al === 'left' ? x : x - w / 2;
+  c.beginPath(); if (c.roundRect) c.roundRect(x0, y - h / 2, w, h, 6); else c.rect(x0, y - h / 2, w, h);
+  c.fillStyle = dark ? INK : 'rgba(255,255,255,.97)'; c.fill(); if (!dark) { c.strokeStyle = 'rgba(20,32,43,.16)'; c.lineWidth = 1; c.stroke(); }
+  c.fillStyle = dark ? '#fff' : INK; c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillText(t, x0 + pd, y + .5); return [x0, w]; }
+// a place where water stands: a flat disc of water lying on the ground, wider where the water is deeper
+function gSpot(x, y, cm, s, on) { const c = G.c, rx = (4 + cm * .16) * s;
+  c.beginPath(); c.ellipse(x, y, rx, rx * SY, 0, 0, 7); c.fillStyle = 'rgba(47,88,120,.55)'; c.fill(); c.strokeStyle = on ? INK : DEEP; c.lineWidth = on ? 1.6 : 1; c.stroke(); return rx; }
+function gDot(x, y, r) { const c = G.c; c.beginPath(); c.arc(x, y, r + 2, 0, 7); c.fillStyle = '#fff'; c.fill(); c.strokeStyle = 'rgba(20,32,43,.3)'; c.lineWidth = .8; c.stroke(); c.beginPath(); c.arc(x, y, r, 0, 7); c.fillStyle = '#E8A15A'; c.fill(); }
+function gNation(a) { const c = G.c, d = G.d, hs = clamp(G.cam.k / G.k0, 1, 1.43), F = 5 * hs, SH = 9 * hs, top = F + SH; G.top[0] = top;
+  const T = h => c.setTransform(d, 0, 0, d, 0, -h * d), zoomed = G.cam.k > G.k0 * 1.15;
+  // small islands get a low wall (or none), so they do not stand up like posts
+  const land = [{ poly: K.peninsula, h: SH }, ...K.islands.map(i => { const b = bbox(i.poly), w = (b[2] - b[0]) * CR * G.cam.k; return { poly: i.poly, h: w < 8 ? 0 : Math.min(SH, .45 * w), tint: ISLE[i.id] }; })];
+  c.globalAlpha = a; T(0); c.lineJoin = 'round'; c.lineCap = 'round';
+  c.drawImage(gSoft('n', G.pk + G.nbD + G.nbA.toFixed(2) + (G.an ? 1 : 0), 2.4, x => { x.fillStyle = 'rgba(20,32,43,.08)'; GEO.neighbours.forEach(n => { x.globalAlpha = n.id === G.nbD ? 1 - G.nbA : 1; n.polys.forEach(p => x.fill(gp(p))); }); }), 0, 0, G.W, G.H);
+  c.lineWidth = .6; c.strokeStyle = 'rgba(20,32,43,.16)'; GEO.neighbours.forEach(n => n.polys.forEach(p => c.stroke(gp(p))));      // soft inside, one thin edge: other countries, not stains
+  c.drawImage(gSoft('s', G.pk + (G.an ? 1 : 0), 7, x => { const y41 = gxy([0, 41])[1]; x.beginPath(); x.rect(-40, y41, G.W + 80, G.H + 80); x.clip();   // no shadow where the land runs on into a neighbour
+    x.fillStyle = 'rgba(20,32,43,.16)'; x.translate(5, 9); land.forEach(l => x.fill(gp(l.poly))); }), 0, 0, G.W, G.H);
+  if (G.nbD && G.nbA > .01) { const n = NB[G.nbD], up = 2 * G.nbA; c.globalAlpha = a * G.nbA;       // the chosen neighbour comes into focus and rises a little
+    c.fillStyle = '#B4BEBA'; for (let h = 0; h < up; h++) { T(h); n.polys.forEach(p => c.fill(gp(p))); }
+    T(up); c.fillStyle = '#ECEEEA'; c.strokeStyle = 'rgba(20,32,43,.35)'; c.lineWidth = 1; n.polys.forEach(p => { c.fill(gp(p)); c.stroke(gp(p)); }); c.globalAlpha = a; }
+  c.fillStyle = WALLD; T(F); land.forEach(l => c.fill(gp(l.poly)));
+  c.fillStyle = WALL; for (let h = 1; h < SH; h++) { T(F + h); land.forEach(l => { if (h < l.h) c.fill(gp(l.poly)); }); }
+  land.forEach(l => { if (l.h >= SH) return; const p = gp(l.poly); T(F + l.h); c.fillStyle = TOPC; c.fill(p); if (l.tint) { c.fillStyle = TINT[lvlOf(NR[l.tint])]; c.fill(p); } c.lineWidth = .9; c.strokeStyle = 'rgba(20,32,43,.42)'; c.stroke(p); });
+  T(top);
+  c.fillStyle = TOPC; land.forEach(l => { if (l.h >= SH) c.fill(gp(l.poly)); });
+  c.fillStyle = NORTHC; c.fill(gp(K.north));
+  K.regions.forEach(r => { const p = gp(r.poly); c.fillStyle = TOPC; c.fill(p); c.fillStyle = TINT[lvlOf(NR[r.id])]; c.fill(p); });
+  land.forEach(l => { if (l.tint && l.h >= SH) { c.fillStyle = TINT[lvlOf(NR[l.tint])]; c.fill(gp(l.poly)); } });
+  c.lineWidth = .7; c.strokeStyle = 'rgba(20,32,43,.22)'; K.regions.forEach(r => c.stroke(gp(r.poly)));
+  const rivers = () => { c.strokeStyle = MINT; c.lineWidth = 1.5 * hs; K.rivers.forEach(r => r.lines.forEach(l => c.stroke(gp(l, true)))); }; rivers();
+  c.setLineDash([3, 3]); c.strokeStyle = 'rgba(20,32,43,.4)'; c.lineWidth = .8; c.stroke(gp(K.dmz, true)); c.setLineDash([]);
+  c.lineWidth = .9; c.strokeStyle = 'rgba(20,32,43,.22)'; c.stroke(gp(K.peninsula));                                  // the north keeps a faint coast, the south a firm one
+  c.save(); c.clip(gp(K.south)); c.lineWidth = 1.8; c.strokeStyle = 'rgba(20,32,43,.42)'; c.stroke(gp(K.peninsula)); c.restore();
+  c.lineWidth = .9; c.strokeStyle = 'rgba(20,32,43,.42)'; land.forEach((l, i) => { if (i && l.h >= SH) c.stroke(gp(l.poly)); });
+  const sr = G.selD && REG[G.selD], L = sr ? 6 * hs * G.selA : 0;
+  if (sr && G.selA > .01) { const p = gpH(sr);                                                    // the chosen region lifts off the slab
+    c.fillStyle = '#5F6F6C'; for (let h = 0; h < L; h++) { T(top + h); c.fill(p, 'evenodd'); }
+    T(top + L); c.fillStyle = TOPC; c.fill(p, 'evenodd'); c.fillStyle = TINT[lvlOf(NR[sr.id])]; c.fill(p, 'evenodd');
+    c.save(); c.clip(p, 'evenodd'); rivers(); c.restore(); c.strokeStyle = INK; c.lineWidth = 1.6; c.stroke(p); }
+  G.late.push(() => { c.globalAlpha = a; T(0);
+    const ok = (x, y) => x > 14 && x < G.W - 14 && !(zoomed && y < G.hy + 40) && y < G.sheetY - 14;      // nothing under the header or at the sheet's edge
+    K.regions.forEach(r => { if (r.id === 'gwangju') return; const s = r.id === G.selD; if (r.city && !zoomed && !s) return;
+      let [x, y] = gxy(RLAB[r.id] || r.c, top + (s ? L : 0)), al = 'center', halo = lvlOf(NR[r.id]) === 3 ? 'rgba(94,143,184,.95)' : TINTO[lvlOf(NR[r.id])];
+      if (r.id === 'jeju' && !zoomed) { const b = bbox(r.poly); [x, y] = gxy([b[2], (b[1] + b[3]) / 2], top); x += 8; al = 'left'; halo = 'rgba(226,232,229,.9)'; }      // the island is smaller than its name
+      if (ok(x, y)) gText(r.name, x, y, { s: s ? 12.5 : 11, w: s ? 700 : 600, al, halo, c: al === 'center' && lvlOf(NR[r.id]) === 3 ? '#fff' : 'rgba(20,32,43,.82)' }); });
+    { const [x, y] = gxy([126.9, 38.95], top); if (ok(x, y)) gText('자료 없음', x, y, { w: 500, c: 'rgba(20,32,43,.4)' }); }
+    if (!zoomed) GEO.neighbours.forEach(n => { const on = n.id === G.nbD ? G.nbA : 0, e = NBEDGE[n.id]; let [x, y] = gxy(NBLAB[n.id], n.id === G.nbD ? 2 * G.nbA : 0), t = n.name.split('').join(' '), al = 'center';
+      if (x < 30 || x > G.W - 30 || y < G.hy + 40 || y > G.H - 60) { if (G.nbA > .5) return; x = e[0] ? G.W - 24 : 24; y = e[1] ? G.H - 78 : G.hy + 42; al = e[0] ? 'right' : 'left'; t = e[0] ? t + ' ' + e[2] : e[2] + ' ' + t; }   // out of view: pin the name to the edge with an arrow
+      gText(t, x, y, { s: 11, w: 600, al, c: `rgba(20,32,43,${.55 + .35 * on})`, halo: 'rgba(226,232,229,.85)' }); const w = c.measureText(t).width; G.nbHit.push([n.id, al === 'center' ? x - w / 2 : al === 'left' ? x : x - w, y, w]); });
+    const gl = G.selD === 'gwangju' ? L : 0;
+    FLOODS.forEach((f, i) => { const [x, y] = gxy(f.p, top + (f.r === G.selD ? L : 0)), on = f.id === G.spot; if (!ok(x, y) || !ok(x, y - 24)) return; const rx = gSpot(x, y, f.cm, Math.sqrt(hs), on), o = FTAG[f.id] || [1, -1];
+      if (on) gTag(f.short + ' ' + f.cm + ' cm', x, y - rx * SY - 15, 'center', true); else if (G.nbA < .5 && (i < 3 || zoomed)) gTag(f.cm + ' cm', x + o[0] * (rx * .7 + 3), y + o[1] * (rx * SY + 11), o[0] > 0 ? 'left' : 'right', false, 18); });
+    if (G.nbA < .97) { let [x, y] = gxy(HOME_P, top + gl); if (!zoomed) { x += 3; y -= 3; }
+      if (ok(x, y)) { c.globalAlpha = a * (1 - G.nbA); c.font = '600 11px Pretendard, system-ui, sans-serif'; const w = c.measureText('광주 · 우리 집').width + 14, left = x - 16 - w >= 8, sg = left ? -1 : 1;
+        c.strokeStyle = 'rgba(20,32,43,.55)'; c.lineWidth = 1; c.beginPath(); c.moveTo(x + sg * 6, y); c.lineTo(x + sg * 16, y); c.stroke();
+        const [x0] = gTag('광주 · 우리 집', x + sg * 16, y, left ? 'right' : 'left'); G.homeHit = [x0, y, w]; gDot(x, y, 3.6); c.globalAlpha = a; } } }); }
+function gRegion(a) { const c = G.c, d = G.d, hs = clamp(G.cam.k / G.k1, .5, 2.4), F = 6 * hs, SH = 14 * hs, top = F + SH, T = h => c.setTransform(d, 0, 0, d, 0, -h * d), o = GJ.outline; G.top[1] = top;
+  c.globalAlpha = a; T(0);
+  c.drawImage(gSoft('r', G.pk + (G.an ? 1 : 0), 7, x => { x.fillStyle = 'rgba(20,32,43,.16)'; x.translate(6, 10); x.fill(gp(o)); }), 0, 0, G.W, G.H);
+  c.fillStyle = WALLD; T(F); c.fill(gp(o)); c.fillStyle = WALL; for (let h = F + 1; h < top; h++) { T(h); c.fill(gp(o)); }
+  T(top); c.lineJoin = 'round'; c.lineCap = 'round'; c.fillStyle = TOPC; c.fill(gp(o));
+  GJ.gu.forEach(g => { c.fillStyle = TINT[lvlOf(GR[g.id])]; c.fill(gp(g.poly)); });
+  c.lineWidth = .8; c.strokeStyle = 'rgba(20,32,43,.26)'; GJ.gu.forEach(g => c.stroke(gp(g.poly)));
+  c.save(); c.clip(gp(o)); c.strokeStyle = MINT; GJ.rivers.forEach((r, i) => { c.lineWidth = (i ? 2 : 3.2) * hs; c.stroke(gp(r.line, true)); }); c.restore();      // rivers stop at the slab's edge
+  c.strokeStyle = 'rgba(20,32,43,.45)'; c.lineWidth = 1; c.stroke(gp(o));
+  if (G.gu) { c.strokeStyle = INK; c.lineWidth = 1.6; c.stroke(gp(GJ.gu.find(g => g.id === G.gu).poly)); }
+  G.late.push(() => { c.globalAlpha = a; T(0);
+    GJ.gu.forEach(g => { const o = GLAB[g.id] || [0, 0], [x, y] = gxy([g.c[0] + o[0], g.c[1] + o[1]], top), lv = lvlOf(GR[g.id]); gText(g.name, x, y, { s: 12, w: g.id === G.gu ? 700 : 600, c: lv === 3 ? '#fff' : 'rgba(20,32,43,.82)', halo: lv === 3 ? 'rgba(94,143,184,.95)' : TINTO[lv] }); });
+    [[YS, .78, '영산강', 28, 2], [GJ.rivers[1].line, .3, '황룡강', -25, 0]].forEach(([l, f, n, dx, dy]) => { const [x, y] = gxy(along(l, f), top), p = gInv(x + dx, y + dy, top), g = GJ.gu.find(g => pip(p, g.poly)), lv = g ? lvlOf(GR[g.id]) : 1;
+      gText(n, x + dx, y + dy, { s: 11, w: 500, c: lv === 3 ? '#fff' : '#3A6A58', halo: lv === 3 ? 'rgba(94,143,184,.95)' : TINTO[lv] }); });
+    FLOODS.filter(f => f.r === 'gwangju').forEach(f => { const [x, y] = gxy(f.p, top), on = f.id === G.spot, rx = gSpot(x, y, f.cm, 1.5 * Math.sqrt(hs), on), sg = f.id === 'ys' ? -1 : 1;
+      gTag(on ? f.short + ' ' + f.cm + ' cm' : f.cm + ' cm', x + sg * (rx + 6), y, sg < 0 ? 'right' : 'left', on); });      // the card under the map carries the names
+    { const [x, y] = gxy(HOME_P, top); c.strokeStyle = 'rgba(20,32,43,.55)'; c.lineWidth = 1; c.beginPath(); c.moveTo(x, y - 6); c.lineTo(x, y - 20); c.stroke(); gTag('우리 동네', x, y - 30, 'center'); gDot(x, y, 5); } }); }
+function gRainStep() { const lv = G.g < .5 ? 0 : 1, set = RSET[lv]; let n = G.an ? 0 : set.rate;
+  while (n > 0) { if (Math.random() < n) { const u = Math.random() * set.sum, r = set.find(s => s.acc >= u) || set[0];
+      for (let k = 0; k < 5; k++) { const p = [r.b[0] + Math.random() * (r.b[2] - r.b[0]), r.b[1] + Math.random() * (r.b[3] - r.b[1])];
+        if (pip(p, r.poly)) { G.drops.push({ p, f: 22 + Math.random() * 34, v: (5 + Math.random() * 3) * (lv ? 1.3 : 1), L: (8 + Math.random() * 4) * (lv ? 1.25 : 1), s: lv }); break; } } } n -= 1; }
+  for (let i = G.drops.length - 1; i >= 0; i--) { const dr = G.drops[i]; dr.f -= dr.v; if (dr.f <= 0) { G.rings.push({ p: dr.p, r: .5, a: .7, m: (3 + Math.random() * 2) * (dr.s ? 1.3 : 1), s: dr.s }); G.drops.splice(i, 1); } }
+  for (let i = G.rings.length - 1; i >= 0; i--) { const r = G.rings[i]; r.r += .35; r.a -= .03; if (r.a <= 0 || r.r > r.m) G.rings.splice(i, 1); } }
+// rain lands only inside the regions (L0) or the city (L1); short streaks, lighter than the water discs, and none up in the header
+function gRainDraw(al) { const c = G.c; c.setTransform(G.d, 0, 0, G.d, 0, 0); c.lineCap = 'round';
+  for (let s = 0; s < 2; s++) { if (al[s] < .02) continue; const top = G.top[s]; c.globalAlpha = al[s]; c.strokeStyle = 'rgba(62,108,148,.68)'; c.lineWidth = s ? 1.2 : 1.05; c.beginPath();
+    G.drops.forEach(dr => { if (dr.s !== s) return; const [x, y] = gxy(dr.p, top); if (y - dr.f - dr.L < G.hy + 22 || y > G.sheetY) return; c.moveTo(x - (dr.f + dr.L) * .18, y - dr.f - dr.L); c.lineTo(x - dr.f * .18, y - dr.f); }); c.stroke();
+    c.lineWidth = 1; G.rings.forEach(r => { if (r.s !== s) return; const [x, y] = gxy(r.p, top); if (y < G.hy + 22) return; c.strokeStyle = `rgba(62,108,148,${r.a * .36})`; c.beginPath(); c.ellipse(x, y, r.r, r.r * .5, 0, 0, 7); c.stroke(); }); } }
+function gTap(e) { if (G.an || G.busy) return; const b = G.cv.getBoundingClientRect(), x = (e.clientX - b.left) / b.width * G.W, y = (e.clientY - b.top) / b.height * G.H;
+  if (gMenu(false)) return; const dist = (p, top) => { const [sx, sy] = gxy(p, top); return Math.hypot(sx - x, sy - y); };
+  if (S.lv === 1) { const top = G.top[1]; if (dist(HOME_P, top + 12) < 30) return setLevel(2);
+    const f = FLOODS.find(f => f.r === 'gwangju' && dist(f.p, top) < 22), pt = gInv(x, y, top), g = GJ.gu.find(g => pip(pt, g.poly));
+    G.spot = f ? f.id : null; G.gu = g ? (G.gu === g.id && !f ? null : g.id) : null; gCard(); return; }
+  const nh = G.nbHit.find(h => x > h[1] - 10 && x < h[1] + h[3] + 10 && Math.abs(y - h[2]) < 16); if (nh) { if (nh[0] !== G.nb) gSelCountry(nh[0]); return; }      // a neighbour's name
+  const top = G.top[0], f = FLOODS.filter(f => dist(f.p, top) < 16).sort((a, b) => dist(a.p, top) - dist(b.p, top))[0];
+  if (G.nb) { const p0 = gInv(x, y, 0), n = GEO.neighbours.find(n => n.polys.some(p => pip(p0, p))); if (n && n.id !== G.nb) gSelCountry(n.id); else if (!n) gClear(); return; }
+  const hh = G.homeHit; if (hh && x > hh[0] - 4 && x < hh[0] + hh[2] + 4 && Math.abs(y - hh[1]) < 14) return gSelRegion('gwangju');      // the "광주 · 우리 집" tag
+  if (f) return gSelRegion(f.r, false, f.id);
+  const pt = gInv(x, y, top), reg = [...K.regions].reverse().find(r => pip(pt, r.poly)), isl = !reg && K.islands.find(i => pip(pt, i.poly));
+  if (reg || isl) { const id = reg ? reg.id : ISLE[isl.id] || 'jeju'; if (id === G.sel) gClear(); else gSelRegion(id); return; }
+  if (pip(pt, K.north)) return toast('이 지역은 자료가 없어요', '예시 시나리오에 넣지 않은 곳이에요');
+  const p0 = gInv(x, y, 0), n = GEO.neighbours.find(n => n.polys.some(p => pip(p0, p)));
+  if (n) gSelCountry(n.id); else gClear(); }
+function gSheet(h, sm) { const e = $('#gsh'); if (!e) return; $('#gch').classList.toggle('sel', h != null); if (h == null) { e.classList.remove('on'); G.sheetY = 1e9; return; } e.innerHTML = h; e.className = 'zsheet gsh on' + (sm ? ' sm' : ''); e.scrollTop = 0; G.sheetY = e.offsetTop; }
+function gTitle() { const e = $('#gh1'); if (e) e.textContent = G.nb ? NB[G.nb].name : '대한민국'; }
+function gSelRegion(id, inst, spot) { const r = REG[id]; if (!r || S.lv !== 0 || G.busy) return; if (!G.sel && !G.nb) hPush(); G.nb = null; G.sel = id; G.spot = spot || null; gTitle();
+  const mm = NR[id], L = lvlOf(mm), se = serie(mm), fl = FLOODS.filter(f => f.r === id), mx = Math.max(...se, 1);
+  gSheet(`<div class="grab"></div>
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px">
+      <div><p class="k-ey" style="color:var(--jade)">대한민국 · ${HOURS[NOW]} 지금 · 예시</p><p style="margin-top:8px;font:600 24px/1.2 Pretendard;letter-spacing:-.02em">${r.name}</p></div>
+      <div style="display:flex;align-items:center;gap:8px;flex:0 0 auto"><span class="pill" style="background:rgba(94,143,184,.14);color:#2F5878">${ico('drop', 14)} ${LVL[L]}</span><button class="gx" onclick="gClear()" aria-label="닫기"><svg class="ico" viewBox="0 0 24 24" style="width:14px;height:14px"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    </div>
+    <div style="display:flex;align-items:flex-end;justify-content:space-between;margin-top:14px">
+      <p class="num" style="font-size:60px;line-height:.9">${mm}<span class="unit"> mm/시간</span></p>
+      <div style="text-align:right"><p class="k-ey" style="color:var(--meta)">오늘 쌓인 비</p><p class="num" style="font-size:28px;line-height:1;margin-top:8px">${se.slice(0, NOW + 1).reduce((a, b) => a + b, 0)}<span class="unit"> mm</span></p></div>
+    </div>
+    <div class="bars" style="height:30px;margin-top:16px">${se.map((m, i) => `<i class="${i === NOW ? 'now' : i > NOW ? 'f' : ''}" style="height:${Math.max(8, m / mx * 100)}%"></i>`).join('')}</div>
+    <p class="hrs"><span>${HOURS[0]}</span><span>지금 ${HOURS[NOW]}</span><span>${HOURS[HOURS.length - 1]} 예상</span></p>
+    <p class="k-ey" style="margin-top:16px;color:var(--meta)">물이 찬 곳 ${fl.length}곳 · 예시</p>
+    ${fl.length ? fl.map(f => `<div class="frow"><p>${f.name}</p><b class="num">${f.cm}<span class="unit"> cm</span></b></div>`).join('') : `<p class="bd" style="margin-top:6px;font-size:14px">지금은 물이 찬 곳이 없어요.</p>`}
+    ${id === 'gwangju' ? `<div class="stick"><button class="cta" onclick="setLevel(1)"><span>광주로 들어가기</span><b>→</b></button></div>` : `<p style="margin-top:14px;padding-bottom:calc(env(safe-area-inset-bottom) + 28px);font:400 12px/1.4 Pretendard;color:var(--mute)">이 시연은 광주만 더 들어가요.</p>`}`);
+  // the camera puts the region half-way between the header and the sheet's measured top edge
+  const b = bbox(r.poly), k = clamp(Math.min(200 / ((b[2] - b[0]) * CR), 150 / ((b[3] - b[1]) * SY)), G.k0 * 1.2, G.k0 * 2.2), yT = G.hy + 40 + (Math.min(G.sheetY, G.H) - G.hy - 40) / 2 + 6;
+  const to = { lon: (b[0] + b[2]) / 2, lat: (b[1] + b[3]) / 2 + (yT + 24 - G.oy) / (k * SY), k };
+  if (inst) { G.cam = to; G.selD = id; G.selA = 1; } else gFly(to, 650, 0); }
+function gSelSpot(id) { const f = FLOODS.find(f => f.id === id); if (f && !G.busy) gSelRegion(f.r, false, f.id); }
+function gSelCountry(id, inst) { gMenu(false); if (id === 'korea' || !NB[id]) return gClear(); if (S.lv !== 0 || G.busy) return; const n = NB[id]; if (!G.sel && !G.nb) hPush(); G.sel = null; G.spot = null; G.nb = id; gTitle();
+  const to = { lon: NBCAM[id][0], lat: NBCAM[id][1], k: G.k0 * .8 };
+  if (inst) { G.cam = to; G.nbD = id; G.nbA = 1; } else gFly(to, 700, 0);
+  gSheet(`<div class="grab"></div><p class="k-ey" style="color:var(--jade)">다른 나라</p><p style="margin-top:8px;font:600 24px/1.2 Pretendard;letter-spacing:-.02em">${n.name}</p>
+    <p class="bd" style="margin-top:10px">이 시연은 대한민국만 자세히 보여 줘요. 다른 나라도 같은 방식으로 들어가요.</p>
+    <button class="cta" style="margin-top:auto;flex:0 0 54px" onclick="gClear()"><span>대한민국으로 돌아가기</span><b>→</b></button>`, true); }
+function gClear(hist) { if (!G.sel && !G.nb) return false; G.sel = G.nb = G.spot = null; gTitle(); gSheet(null); if (S.lv === 0) gFly(camN(), 600, 0); if (hist !== true) hPop(); return true; }
+function gMenu(v) { const m = $('#cmenu'); if (!m) return false; const was = !m.hidden, open = v === undefined ? !was : v;
+  if (open) m.innerHTML = [['korea', '대한민국'], ['japan', '일본'], ['china', '중국'], ['russia', '러시아']].map(([k, n]) => { const on = k === (G.nb || 'korea'); return `<button onclick="gSelCountry('${k}')"${on ? ' class="on"' : ''}>${n}<b>${on ? '✓' : ''}</b></button>`; }).join('');
+  m.hidden = !open; return was && v === false; }
+function gCard() { const e = $('#gcard'); if (!e) return; const g = G.gu && GJ.gu.find(x => x.id === G.gu), mm = g ? GR[g.id] : NR.gwangju, fl = FLOODS.filter(f => f.r === 'gwangju');
+  e.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center"><p class="k-ey" style="color:var(--jade)">${g ? '광주 ' + g.name : '광주'} · ${HOURS[NOW]} 지금 · 예시</p><span class="pill" style="height:26px;background:rgba(94,143,184,.14);color:#2F5878">${LVL[lvlOf(mm)]}</span></div>
+    <div style="display:flex;justify-content:space-between;align-items:last baseline;margin-top:10px"><p class="num" style="font-size:44px;line-height:.95">${mm}<span class="unit"> mm/시간</span></p>
+      <div style="text-align:right"><p class="k-ey" style="color:var(--meta)">물이 찬 곳 ${fl.length}곳 · 예시</p><p style="margin-top:6px;font:400 12px/1.45 Pretendard;color:#3B4651">${fl.map(f => `${f.short} <b style="font-weight:600">${f.cm} cm</b>`).join('<br>')}</p></div></div>`; }
+const crumbs = () => `<div class="crumbs" aria-label="지금 보는 곳">${['대한민국', '광주', '우리 동네'].map((n, i) => `${i ? '<i>›</i>' : ''}<button class="${i === S.lv ? 'on' : ''}" onclick="setLevel(${i})"${i === S.lv ? ' aria-current="page"' : ''}>${n}</button>`).join('')}</div>`;
+const legend = () => `<div class="lg fade-in" aria-label="범례"><div class="rp"><div>${TINT.map(t => `<i style="background:${t}"></i>`).join('')}</div><p><span>약한</span><span>매우 강한 비</span></p></div><span class="w"><i></i>물이 찬 곳</span></div>`;
+function gChrome() { const e = $('#gch'); if (!e) return; e.classList.remove('out');
+  if (S.lv === 0) e.innerHTML = `
+    <div class="gtop fade-in"><div class="grow">${crumbs()}${WM(54)}</div>
+      <div style="display:flex;align-items:center;gap:10px;margin-top:8px"><p class="h1" id="gh1">대한민국</p><button class="chip" onclick="gMenu()" aria-haspopup="true">나라 바꾸기<svg class="ico" viewBox="0 0 24 24" style="width:12px;height:12px"><path d="M5.5 9.5 12 16l6.5-6.5"/></svg></button></div>
+      <p class="gsub">${HOURS[NOW]} 지금 · 비와 물이 찬 곳</p>
+      <div class="cmenu card" id="cmenu" hidden></div></div>
+    ${legend()}
+    <div class="gbot fade-in">
+      <div class="sec" style="align-items:center"><p class="k-ey">지금 물이 찬 곳 ${FLOODS.length}곳 · 예시</p><button class="chip" style="margin-right:-4px;color:var(--jade-ink)" onclick="setLevel(2)">우리 동네로 바로 ↘</button></div>
+      <div class="fcards">${FLOODS.map(f => `<button class="fc" onclick="gSelSpot('${f.id}')"><p class="n">${f.name}</p><p class="num" style="font-size:34px;line-height:1;margin-top:10px">${f.cm}<span class="unit"> cm</span></p><p class="m">시간당 ${NR[f.r]} mm · 예시</p></button>`).join('')}</div>
+      <p class="pad exm" style="margin-top:4px">깊은 순서예요. 숫자는 모두 예시 시나리오예요. 지도 윤곽은 손으로 줄여 그렸어요.</p></div>`;
+  else { e.innerHTML = `
+    <div class="gtop fade-in"><div class="grow">${crumbs()}${WM(54)}</div>
+      <p class="h1" style="margin-top:8px">광주</p><p class="gsub">다섯 구 · 영산강 · 황룡강 · 광주천</p></div>
+    ${legend()}
+    <div class="gbot fade-in"><div class="pad"><div class="card" id="gcard" style="padding:14px 18px 14px"></div>
+      <button class="cta" style="margin-top:12px" onclick="setLevel(2)"><span>우리 동네 보기</span><b>→</b></button>
+      <p class="exm" style="margin-top:10px">숫자는 모두 예시 시나리오예요.</p></div></div>`; gCard(); }
+  const t = e.querySelector('.gtop'); G.hy = t.offsetTop + t.offsetHeight; }
+function geoMount() { G.cv = $('#gcv'); G.c = G.cv.getContext('2d'); G.filterOK = typeof G.c.filter === 'string'; G.W = 0; gSize();
+  G.cam = S.lv ? camR() : camN(); G.g = S.lv ? 1 : 0; G.an = null; G.busy = false; G.sel = G.selD = G.nb = G.nbD = G.spot = G.gu = null; G.selA = G.nbA = 0; G.drops.length = G.rings.length = 0; G.sheetY = 1e9;
+  gChrome(); G.cv.addEventListener('click', gTap); for (let i = 0; i < 40; i++) gRainStep();
+  G.on = true; cancelAnimationFrame(G.raf); G.raf = requestAnimationFrame(gFrame); }
+// levels: 0 나라 → 1 지역(광주) → 2 우리 동네 (the block) → 자리 (the zoom view, opened from the block)
+function setLevel(n, o = {}) { const from = S.lv; gMenu(false);
+  if (S.tab !== 'home') { S.tab = 'home'; S.lv = n; renderTab(); render(); return; }
+  if (n === from || G.busy) return;
+  const hadSel = from === 0 && (G.sel || G.nb) ? 1 : 0;                           // an open sheet's history entry becomes the first level's entry
+  if (n > from) { for (let i = from + hadSel; i < n; i++) hPush(); } else if (o.hist !== true) hPop(from - n);
+  G.sel = G.nb = G.spot = G.gu = null; if (from < 2) { gSheet(null); gTitle(); }
+  if (from < 2 && n < 2) { S.lv = n; gChrome(); gFly(n ? camR() : camN(), 900, n); return; }
+  if (n === 2) { G.busy = true; $('#gch').classList.add('out'); gFly(camH(), from ? 700 : 1300, 1, () => { G.busy = false; S.lv = 2; S.zin = true; render(); }, 'out'); return; }
+  S.lv = n; render(); G.cam = camH(); G.g = 1; G.cv.style.opacity = 0; gFly(n ? camR() : camN(), n ? 700 : 1100, n, null, 'in'); }
+function goUp(hist) { if (Z.open) { closeZoom(hist); return; } if (S.ov) { closeOv(hist); return; }
+  if (S.tab !== 'home') return; if (gMenu(false) && hist !== true) return; if (S.lv < 2 && gClear(hist)) return; if (S.lv > 0) setLevel(S.lv - 1, { hist }); }
+addEventListener('keydown', e => { if (e.key === 'Escape') goUp(); });
 
 /* ───────────── ZOOM (map → place, rain + rainfall) ─────────────
    The zoomed map is drawn with WebGL so the ground carries on past the block: the block's top face is the plane (homography
@@ -399,13 +715,13 @@ function zPins() { const sp = S.spot;
   Z.pins = [...$('#zpins').children]; zPinsMove(); }
 function zPinsMove() { Z.pins.forEach((e, i) => { const [x, y] = zMap(SPOTS[i].x, SPOTS[i].y); e.style.left = x + 'px'; e.style.top = y + 'px'; }); }
 function openZoom(id, uv) { S.spot = id; const s = SPOTS.find(x => x.id === id); Z.f = uv ? [(uv[0] + s.x) / 2, (uv[1] + s.y) / 2] : [s.x, s.y];
-  const z = $('#zoom'); z.classList.add('on'); Z.open = true;
+  const z = $('#zoom'); if (!Z.open) hPush(); z.classList.add('on'); Z.open = true; clearTimeout(Z.stopT);
   if (!Z.gl) Z.gl = glInit();
   zTarget(1); Object.assign(Z, Z.T); zTarget(2.3);            // start from the whole block, then glide in
   if (!Z.rain) { Z.rain = Rain($('#zrain'), (u, v) => zMap(u, v), () => Z.s, () => [.5, .5]); } else Z.rain.start();
   Z.rain.size(); Z.rain.set(RAIN[S.t]);
   zPins(); cancelAnimationFrame(Z.raf); zLoop(); zSheet(); }
-function closeZoom() { $('#zoom').classList.remove('on'); Z.open = false; cancelAnimationFrame(Z.raf); setTimeout(() => Z.rain && Z.rain.stop(), 350); }
+function closeZoom(hist) { if (!Z.open) return; $('#zoom').classList.remove('on'); Z.open = false; cancelAnimationFrame(Z.raf); clearTimeout(Z.stopT); Z.stopT = setTimeout(() => Z.rain && Z.rain.stop(), 350); if (hist !== true) hPop(); }
 function zTap(e) { const b = $('#zv').getBoundingClientRect(); const x = e.clientX - b.left, y = e.clientY - b.top;
   const u = (x - Z.tx) / (Z.side * Z.s), v = (y - Z.ty) / (Z.side * Z.s); const s = nearest(u, v); S.spot = s.id; Z.f = [s.x, s.y]; zTarget(2.3); zPins(); zSheet(); }
 function setT(i) { S.t = i; Z.rain && Z.rain.set(RAIN[i]); zSheet(); }
@@ -444,8 +760,8 @@ function zSheet() { const s = SPOTS.find(x => x.id === S.spot), i = S.t, r = RAI
 
 /* ───────────── WALK (practice, always light) ───────────── */
 const ROUTES = {
-  road: { title: '큰길, 마른 땅까지', d: 115, min: 3, steps: [['101동 7층 현관', '엘리베이터 말고 계단으로', '0 m'], ['1층 공동현관', '신발 신고, 가방 하나', '20 m'], ['보도 턱 21 cm', '실제로 잰 높이 · 발을 높이', '60 m'], ['맨홀 뚜껑', '물에 잠기면 안 보여요 · 비켜서', '85 m'], ['큰길, 마른 땅', '물이 오기 전에 갈 곳', '115 m']] },
-  b103: { title: '103동 3층까지', d: 40, min: 1, steps: [['101동 7층 현관', '엘리베이터 말고 계단으로', '0 m'], ['1층 공동현관', '물이 이미 찼다면 건너지 말고', '20 m'], ['103동 계단', '가장 가까운 높은 건물', '35 m'], ['103동 3층', '물이 먼저 오면 갈 곳', '40 m']] } };
+  road: { title: '큰길, 마른 땅까지', d: 115, min: 3, order: '계단 → 공동현관 → 보도 턱 → 큰길', steps: [['101동 7층 현관', '엘리베이터 말고 계단으로', '0 m'], ['1층 공동현관', '신발 신고, 가방 하나', '20 m'], ['보도 턱 21 cm', '실제로 잰 높이 · 발을 높이', '60 m'], ['맨홀 뚜껑', '물에 잠기면 안 보여요 · 비켜서', '85 m'], ['큰길, 마른 땅', '물이 오기 전에 갈 곳', '115 m']] },
+  b103: { title: '103동 3층까지', d: 40, min: 1, order: '계단 → 공동현관 → 103동 계단 → 3층', steps: [['101동 7층 현관', '엘리베이터 말고 계단으로', '0 m'], ['1층 공동현관', '물이 이미 찼다면 건너지 말고', '20 m'], ['103동 계단', '가장 가까운 높은 건물', '35 m'], ['103동 3층', '물이 먼저 오면 갈 곳', '40 m']] } };
 VIEWS.walk = () => { const w = S.walk; if (w) return walkRun();
   return `
   <div class="pad" style="display:flex;justify-content:space-between;align-items:center"><span class="pill prac"><i></i>연습</span><span class="k-ey" style="color:var(--meta)">맑은 날에</span></div>
@@ -454,12 +770,8 @@ VIEWS.walk = () => { const w = S.walk; if (w) return walkRun();
     <button class="rt" onclick="startWalk('road')"><i>01</i><p>큰길, 마른 땅<small>물이 오기 전에 · 약 3분 예시</small></p><b class="d">115<span>m</span></b></button>
     <button class="rt" onclick="startWalk('b103')"><i>02</i><p>103동 3층<small>물이 먼저 오면 · 약 1분 예시</small></p><b class="d">40<span>m</span></b></button>
   </div>
-  <div class="pad" style="margin-top:24px"><div class="card" style="padding:18px">
-    <p class="k-ey" style="color:var(--jade)">걷기 어려우면</p>
-    <div style="display:flex;align-items:center;gap:12px;margin-top:10px"><div style="flex:0 0 120px">${VAN(120)}</div><p style="font:600 16px/1.4 Pretendard">나루 72가<br>정문 앞으로 와요.</p></div>
-    <button class="ghost" style="text-align:left;height:36px;margin-top:4px" onclick="openVan()">나루 72 등록하기 →</button>
-  </div></div>
-  ${S.walkDone ? `<p class="pad exm">마지막 연습 · ${S.walkDone}</p>` : ''}`; };
+  <p class="pad exm">거리와 시간은 예시예요. 보도 턱 21 cm만 실제로 잰 값이에요.</p>
+  ${S.walkDone ? `<p class="pad exm" style="margin-top:6px">마지막 연습 · ${S.walkDone}</p>` : ''}`; };
 function startWalk(id) { S.walk = { id, i: 0, t0: Date.now() }; S.tab = 'walk'; renderTab(); render(); tick(); }
 function walkRun() { const w = S.walk, R = ROUTES[w.id], done = w.i >= R.steps.length - 1;
   const el = Math.floor((Date.now() - w.t0) / 1000);
@@ -470,14 +782,15 @@ function walkRun() { const w = S.walk, R = ROUTES[w.id], done = w.i >= R.steps.l
     <p class="num" style="font-size:34px;line-height:1">${R.steps[w.i][2].replace(' m', '')}<span class="unit"> / ${R.d} m</span></p>
   </div>
   <div class="pad" style="margin-top:30px"><div class="vr">${R.steps.map((s, k) => `<div class="st ${k < w.i ? 'done' : k === w.i ? 'cur' : ''}"><p>${s[0]}<small>${s[1]}</small></p><span>${s[2]}</span></div>`).join('')}</div></div>
-  <div class="pad" style="margin-top:8px">${done ? `<button class="cta" onclick="finishWalk()"><span>도착했어요</span><b>✓</b></button>` : `<button class="cta" onclick="S.walk.i++;render()"><span>다음 지점에 왔어요</span><b>→</b></button>`}</div>`; }
+  <div class="pad" style="margin-top:8px">${done ? `<button class="cta" onclick="finishWalk()"><span>도착했어요</span><b>✓</b></button>` : `<button class="cta" onclick="S.walk.i++;render()"><span>다음 지점에 왔어요</span><b>→</b></button>`}</div>
+  <p class="pad exm">거리와 시간은 예시예요. 보도 턱 21 cm만 실제로 잰 값이에요.</p>`; }
 function tick() { if (!S.walk) return; const e = $('#tm'); if (e) { const el = Math.floor((Date.now() - S.walk.t0) / 1000); e.textContent = `${Math.floor(el / 60)}:${String(el % 60).padStart(2, '0')}`; } setTimeout(tick, 500); }
 function finishWalk() { const w = S.walk, R = ROUTES[w.id], el = Math.floor((Date.now() - w.t0) / 1000); S.walk = null;
   S.walkDone = `${R.title} · ${Math.floor(el / 60)}분 ${el % 60}초`; renderTab();
   overlay(`<div class="scr" style="background:var(--paper)">
     <div class="pad"><span class="pill prac"><i></i>연습 끝</span></div>
     <div class="pad" style="margin-top:28px"><p class="k-ey" style="color:var(--meta)">${R.title}</p><p class="big" style="margin-top:14px;color:var(--jade-ink)">${Math.floor(el / 60)}:${String(el % 60).padStart(2, '0')}</p>
-    <p class="h1" style="margin-top:26px">길을 한 번 걸어 뒀어요.</p><p class="bd" style="margin-top:10px">실제 알림이 오면 같은 순서로 안내해요. 계단 → 공동현관 → 보도 턱 → 큰길.</p></div>
+    <p class="h1" style="margin-top:26px">길을 한 번 걸어 뒀어요.</p><p class="bd" style="margin-top:10px">실제 알림이 오면 같은 순서로 안내해요. ${R.order}.</p></div>
     <div class="pad" style="margin-top:30px"><div class="card" style="padding:16px 18px;display:flex;justify-content:space-between;align-items:center"><p style="font:600 15px/1.4 Pretendard">다음 연습 알림<br><small style="font-weight:400;color:var(--mute)">한 달 뒤, 맑은 날 낮에</small></p><span class="sw on" onclick="this.classList.toggle('on')"></span></div></div>
     <div class="pad" style="margin-top:28px"><button class="cta" onclick="closeOv();setTab('home')"><span>홈으로</span><b>→</b></button></div></div>`); }
 
@@ -492,8 +805,7 @@ VIEWS.alerts = () => `
   <div class="sec" style="margin-top:30px"><p class="k-ey">시연 · 실제 알림은 이렇게 와요</p></div>
   <div class="pad" style="margin-top:12px">
     <button class="dark" style="position:relative;display:block;width:100%;text-align:left;border-radius:24px;padding:18px 18px 20px;overflow:hidden" onclick="liveFlow()">
-      <div class="glow red" style="left:-120px;top:-150px;width:340px;height:300px;opacity:.8"></div>
-      <span class="pill live" style="position:relative"><i></i>실제 알림 · 시연</span>
+      <span class="pill live" style="position:relative"><i style="background:rgba(255,255,255,.7)"></i>실제 알림 · 시연</span>
       <p style="position:relative;margin-top:36px;font:600 22px/1.25 Pretendard">물이 오기 전에<br>큰길로 가요.</p>
       <p style="position:relative;margin-top:8px;font:400 12px/1.4 Pretendard;color:rgba(255,255,255,.75)">어두운 화면, 빨간 빛. 물이 진짜일 때만. 눌러서 미리 보기 →</p>
     </button>
@@ -511,36 +823,22 @@ function liveFlow(step = 0) { $('#dev').classList.add('dk'); const R = ROUTES.ro
     <p style="margin-top:10px;font:600 32px/1.22 Pretendard;letter-spacing:-.02em">물이 오기 전에<br>큰길로 가요.</p>
     <div class="hr"><span class="a"></span><span class="g" style="left:66.67%;right:0"></span><b class="s"></b><b style="left:33.33%"></b><b style="left:66.67%"></b><b class="e"></b>
       <p><span style="left:0;transform:none">나</span><span style="left:33.33%">보도 턱 21 cm</span><span style="left:66.67%">맨홀</span><span style="right:0;left:auto;transform:none;color:#BFD9CE">큰길</span></p></div></div>
-    <div class="sheet"><div class="in" style="display:flex;align-items:last baseline;justify-content:space-between"><p class="num" style="font-size:88px;line-height:.86">115<span class="unit" style="color:rgba(255,255,255,.62)"> m</span></p>
+    <div class="sheet"><div class="in" style="display:flex;align-items:last baseline;justify-content:space-between"><p class="num" style="font-size:88px;line-height:.86">115<span class="unit" style="color:rgba(255,255,255,.62)"> m · 예시</span></p>
       <div style="text-align:right"><p class="k-ey" style="color:rgba(255,255,255,.62)">물이 오기까지 · 예시</p><p class="num" style="font-size:34px;line-height:1;margin-top:8px">8<span class="unit" style="color:rgba(255,255,255,.62)"> 분</span></p></div></div>
       <p class="in" style="margin:20px 0 18px;font:500 15px/1.4 Pretendard;color:rgba(255,255,255,.82)">물이 이미 찼다면? <span style="color:#BFD9CE">103동 3층으로 올라가요</span></p>
-      <button class="cta wh" onclick="liveFlow(1)"><span>길 안내 시작</span><b>→</b></button>
-      <button class="ghost" style="color:rgba(255,255,255,.75);margin-top:4px" onclick="liveFlow(2)">걷기 어려워요 · 나루 72</button></div></div>`,
+      <button class="cta wh" onclick="liveFlow(1)"><span>길 안내 시작</span><b>→</b></button></div></div>`,
   () => `<div class="scr dark" style="padding-bottom:0;overflow:hidden"><div class="glow red" style="opacity:.55"></div>
     <div class="hdr" style="position:relative">${BK('closeOv()')}<span class="pill live"><i></i>가는 중 · 시연</span></div>
     <div class="pad" style="position:relative;margin-top:30px"><p class="k-ey" style="color:rgba(255,255,255,.7)">다음</p><p style="margin-top:10px;font:600 32px/1.22 Pretendard">보도 턱 21 cm,<br>발을 높이 들어요.</p></div>
     <div class="pad" style="position:relative;margin-top:28px"><div class="vr" style="--paper:#0B0D10">${R.steps.map((s, k) => `<div class="st ${k < 2 ? 'done' : k === 2 ? 'cur' : ''}" style="${k < 2 ? 'opacity:.5' : ''}"><p style="color:#fff">${s[0]}<small style="color:rgba(255,255,255,.6)">${s[1]}</small></p><span style="color:rgba(255,255,255,.6)">${s[2]}</span></div>`).join('')}</div></div>
     <div class="sheet"><div class="in" style="display:flex;justify-content:space-between;align-items:last baseline"><p class="num" style="font-size:64px;line-height:.9">55<span class="unit" style="color:rgba(255,255,255,.62)"> m 남음</span></p><p class="k-ey" style="color:rgba(255,255,255,.62)">예시</p></div>
-      <button class="cta wh" style="margin-top:18px" onclick="liveFlow(3)"><span>도착했어요</span><b>✓</b></button></div></div>`,
-  () => `<div class="scr dark" style="padding-bottom:0;overflow:hidden"><div class="glow red" style="opacity:.6"></div>
-    <div class="hdr" style="position:relative">${BK('liveFlow(0)')}<span class="pill live"><i></i>나루 72 · 시연</span></div>
-    <div class="pad" style="position:relative;margin-top:24px">${VAN(300, true)}</div>
-    <div class="pad" style="position:relative;margin-top:18px"><p style="font:600 30px/1.25 Pretendard">나루 72가 배정됐어요.<br>정문에서 기다려요.</p>
-      <div style="display:flex;gap:28px;margin-top:24px"><div><p class="k-ey" style="color:rgba(255,255,255,.62)">도착까지</p><p class="num" style="font-size:44px;margin-top:8px">6<span class="unit" style="color:rgba(255,255,255,.62)"> 분</span></p></div><div><p class="k-ey" style="color:rgba(255,255,255,.62)">정문까지</p><p class="num" style="font-size:44px;margin-top:8px">30<span class="unit" style="color:rgba(255,255,255,.62)"> m</span></p></div></div>
-      <p class="bd" style="margin-top:16px">경사판 준비 · 휠체어 자리를 맡아 뒀어요. 숫자는 예시예요.</p></div>
-    <div class="sheet"><button class="cta wh" onclick="liveFlow(4)"><span>정문에 왔어요</span><b>→</b></button></div></div>`,
+      <button class="cta wh" style="margin-top:18px" onclick="liveFlow(2)"><span>도착했어요</span><b>✓</b></button></div></div>`,
   () => `<div class="scr dark" style="padding-bottom:0;overflow:hidden"><div class="glow jade"></div>
     <div class="hdr" style="position:relative"><span></span><span class="pill live" style="background:rgba(156,195,179,.18)"><i style="background:var(--celadon)"></i>도착 · 시연</span></div>
     <div style="position:absolute;left:24px;right:24px;top:30%"><p class="k-ey" style="color:rgba(255,255,255,.7)">큰길, 마른 땅</p><p style="margin-top:12px;font:600 34px/1.22 Pretendard">도착했어요.</p>
     <p class="bd" style="margin-top:12px">여기서 다음 안내를 기다려요. 물이 빠졌다는 알림이 오기 전엔 집으로 돌아가지 않아요.</p></div>
-    <div class="sheet"><button class="cta wh" onclick="closeOv()"><span>시연 끝내기</span><b>✓</b></button></div></div>`,
-  () => `<div class="scr dark" style="padding-bottom:0;overflow:hidden"><div class="glow jade"></div>
-    <div class="hdr" style="position:relative"><span></span><span class="pill live" style="background:rgba(156,195,179,.18)"><i style="background:var(--celadon)"></i>나루 72 탑승 · 시연</span></div>
-    <div class="pad" style="position:relative;margin-top:30px">${VAN(300, true)}</div>
-    <div class="pad" style="position:relative;margin-top:18px"><p style="font:600 32px/1.22 Pretendard">나루 72에 탔어요.</p>
-      <div style="display:flex;gap:28px;margin-top:22px"><div><p class="k-ey" style="color:rgba(255,255,255,.62)">가는 곳</p><p style="font:600 20px/1.2 Pretendard;margin-top:10px">큰길 115 m</p></div><div><p class="k-ey" style="color:rgba(255,255,255,.62)">내 자리</p><p class="num" style="font-size:30px;margin-top:6px">W1</p></div></div></div>
     <div class="sheet"><button class="cta wh" onclick="closeOv()"><span>시연 끝내기</span><b>✓</b></button></div></div>`];
-  overlay(scr[step]()); }
+  overlay(scr[Math.max(0, Math.min(scr.length - 1, step | 0))]()); }
 
 /* ───────────── ME ───────────── */
 VIEWS.me = () => `
@@ -552,24 +850,14 @@ VIEWS.me = () => `
   <div class="pad" style="margin-top:22px">
     <div class="row"><p>실제 알림<small>무음이어도 울려요</small></p><span class="sw ${S.alertsOn ? 'on' : ''}" onclick="S.alertsOn=!S.alertsOn;this.classList.toggle('on')"></span></div>
     <div class="row"><p>밤에도 깨우기<small>잠든 시간에도 강을 지켜봐요</small></p><span class="sw ${S.nightOn ? 'on' : ''}" onclick="S.nightOn=!S.nightOn;this.classList.toggle('on')"></span></div>
-    <button class="row" onclick="openVan()"><p>나루 72<small>${S.van ? '등록됨 · 정문 앞 30 m' : '걷기 어려우면 정문 앞으로 와요'}</small></p><span class="chev">${ico('chev', 18)}</span></button>
     <button class="row" onclick="setTab('walk')"><p>한 번 걸어 보기<small>${S.walkDone || '아직 안 걸어 봤어요'}</small></p><span class="chev">${ico('chev', 18)}</span></button>
     <button class="row" onclick="openZoom('home')"><p>강수량 · 지도<small>지도를 눌러 동네 비와 강 수위 보기</small></p><span class="chev">${ico('chev', 18)}</span></button>
   </div>
   <p class="pad exm" style="margin-top:20px">NARU · 물보다 먼저 — 졸업전시 콘셉트 앱이에요. 장소·거리·수위·강수량·시간은 예시이고, 보도 턱 21 cm만 실제로 잰 값이에요. 지도와 단지 사진은 생성형 AI 콘셉트 이미지예요.</p>`;
-function openVan() { overlay(`<div class="scr" style="background:var(--paper)">
-  <div class="hdr">${BK('closeOv()')}<span class="k-ey" style="color:var(--meta)">나루 72</span></div>
-  <div class="pad" style="margin-top:14px"><p class="h1">걷기 어려우면,<br>나루 72가 와요.</p><p class="bd" style="margin-top:10px">물이 오기 전에 정문 앞으로 와서, 큰길까지 함께 가요.</p></div>
-  <div class="pad" style="margin-top:20px"><div class="card" style="padding:8px 8px 14px"><div style="height:170px;border-radius:13px;background:#C9CACB url(naru72.jpg) 48% 62%/cover"></div><p class="cap" style="margin:8px 8px 0;font:400 11px/1.3 Pretendard;color:var(--mute)">나루 72 시제품 · 3D 프린트 모형</p><div style="padding:10px 8px 0">${VAN(330)}</div>
-    <div style="display:flex;justify-content:space-between;margin-top:10px;padding:12px 4px 0;border-top:1px solid var(--hair)">${[['좌석', '12'], ['휠체어', '2'], ['동행', '1']].map(([a, b]) => `<div><p class="k-ey" style="color:var(--meta)">${a}</p><p class="num" style="font-size:28px;margin-top:6px">${b}</p></div>`).join('')}</div></div></div>
-  <div class="pad" style="margin-top:14px"><div class="row" style="border-top:0"><p>휠체어를 써요<small>경사판을 내리고 자리를 맡아 둬요</small></p><span class="sw ${S.wheel ? 'on' : ''}" onclick="S.wheel=!S.wheel;this.classList.toggle('on')"></span></div>
-    <div class="row"><p>타는 곳<small>101동 정문 · 30 m</small></p><span class="chev">${ico('chev', 18)}</span></div></div>
-  <div class="pad" style="margin-top:16px"><button class="cta" onclick="S.van=true;closeOv();toast('나루 72에 등록했어요','실제 알림이 오면 정문 앞으로 와요 · 시연');render()"><span>${S.van ? '등록돼 있어요' : '나루 72에 등록하기'}</span><b>→</b></button></div>
-  <p class="pad exm">좌석 수·거리는 예시예요.</p></div>`); }
 
 /* ───────────── overlay / toast ───────────── */
-function overlay(h) { const o = $('#ov'); o.innerHTML = h; requestAnimationFrame(() => o.classList.add('on')); }
-function closeOv() { $('#ov').classList.remove('on'); $('#dev').classList.remove('dk'); setTimeout(() => { if (!$('#ov').classList.contains('on')) $('#ov').innerHTML = ''; }, 400); }
+function overlay(h) { const o = $('#ov'); o.innerHTML = h; if (!S.ov) { S.ov = true; hPush(); } requestAnimationFrame(() => { if (S.ov) o.classList.add('on'); }); }
+function closeOv(hist) { if (!S.ov) return; S.ov = false; $('#ov').classList.remove('on'); $('#dev').classList.remove('dk'); setTimeout(() => { if (!S.ov) $('#ov').innerHTML = ''; }, 400); if (hist !== true) hPop(); }
 function toast(t, s) { const e = $('#toast'); e.innerHTML = `<div class="ap">${WM(26, '#22473B', 3)}</div><p>${t}<small>${s}</small></p>`; e.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => e.classList.remove('on'), 3200); }
 
 /* ───────────── leaflet QR arrival ───────────── */
@@ -583,16 +871,17 @@ function leafletWelcome() { overlay(`<div class="scr" style="background:var(--pa
 fit(); renderTab();
 const q = new URLSearchParams(location.search), s0 = q.get('s');
 if (['walk', 'alerts', 'me'].includes(s0)) S.tab = s0;
+S.lv = s0 === 'region' ? 1 : s0 === 'home' || s0 === 'zoom' ? 2 : 0;          // ?s=nation (default) · region · home
 renderTab(); render();
-$('#zclose').onclick = closeZoom;
+$('#zclose').onclick = () => closeZoom();
 $('#zv').addEventListener('click', zTap);
 const quick = q.has('nolaunch') || s0;
 setTimeout(() => { $('#launch').classList.add('off');
   if (q.get("from") === "leaflet" || (!s0 && !q.has("nolaunch") && !localStorage.getItem("naru-seen"))) { leafletWelcome(); try { localStorage.setItem("naru-seen", "1"); } catch (e) {} }
-  if (s0 === 'zoom') { if (q.get('t')) S.t = +q.get('t'); openZoom(q.get('p') || 'park'); }
-  if (s0 === 'walkrun') { startWalk(q.get('p') || 'road'); S.walk.i = +(q.get('i') || 2); S.walk.t0 = Date.now() - 74000; render(); }
+  if (s0 === 'nation') { if (REG[q.get('r')]) gSelRegion(q.get('r'), true, q.get('f')); else if (NB[q.get('c')]) gSelCountry(q.get('c'), true); }
+  if (s0 === 'zoom') { S.t = clamp(Math.round(+q.get('t')) || NOW, NOW, RAIN.length - 1); const p = q.get('p'); openZoom(SPOTS.some(x => x.id === p) ? p : 'park'); }      // unknown values fall back to the defaults
+  if (s0 === 'walkrun') { const p = ROUTES[q.get('p')] ? q.get('p') : 'road'; startWalk(p); S.walk.i = clamp(Math.round(+(q.get('i') || 2)) || 0, 0, ROUTES[p].steps.length - 1); S.walk.t0 = Date.now() - 74000; render(); }
   if (s0 === 'done') { startWalk('road'); S.walk.i = 4; S.walk.t0 = Date.now() - 172000; finishWalk(); }
-  if (s0 === 'van') openVan();
   if (s0 === 'live') { S.tab = 'alerts'; renderTab(); render(); liveFlow(+(q.get('step') || 0)); }
 }, quick ? 0 : 1500);
 if (quick) $('#launch').style.transition = 'none';

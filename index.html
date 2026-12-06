@@ -2,242 +2,600 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
+<script>/* old NARU v9 links (?screen=…, /home/, /web/) keep opening the old app */ if (/[?&](screen|st)=/.test(location.search)) location.replace("index-v9.html" + location.search + location.hash);</script>
+<base href="app/">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#256EF4">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="나루">
-<link rel="icon" type="image/png" href="assets/mascot4/m4-avatar.png">
-<link rel="apple-touch-icon" href="assets/mascot4/m4-avatar.png">
-<link rel="manifest" href="manifest.webmanifest">
-<title>NARU · 나루</title>
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/pretendard-gov/1.3.9/static/pretendard-gov-dynamic-subset.min.css">
-<link rel="stylesheet" href="naru-v9.css?v=1795575530">
-<link rel="stylesheet" href="naru-ar.css?v=1795575530">
+<meta name="theme-color" content="#F4F1EA">
+<title>NARU · 물보다 먼저</title>
+<!-- naru-b 작동 앱 (한국어, 2026-12-06). 영문 콘셉트 화면(concept/index.html · screens.html)과 같은 틀·글자 크기·색 규칙.
+     빨강은 실제 경보(시연)에만, 연습은 늘 밝은 화면 + 연습 표시. 숫자는 모두 예시 시나리오 — 턱 21 cm만 실측.
+     지도 그림(minimap.jpg)은 생성형 AI 콘셉트 이미지예요. 배경데이터가 아니에요.
+     ?from=leaflet : 리플렛 QR로 들어오면 '맑은 날 한 번 걸어 보기' 안내부터. ?s=home|walk|alerts|me|zoom|live 로 바로 열기. -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;400;500&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <style>
-  html,body{margin:0;background:#E6E8EE;font-family:'Pretendard GOV','Pretendard Variable',Pretendard,sans-serif;color:#17181B}
-  #root{min-height:100vh;display:flex;align-items:center;justify-content:flex-start;gap:44px;padding:32px 24px;box-sizing:border-box}
-  #root>.rail{margin-left:auto} #root>.phones{margin-right:auto}
-  .rail{width:214px;flex-shrink:0;max-height:calc(100vh - 48px);overflow-y:auto;overflow-x:hidden}
-  .rail .h{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:#8B8D93;margin:22px 0 6px;font-weight:600}
-  .nb{display:flex;gap:10px;width:100%;text-align:left;font-family:inherit;font-size:13.5px;font-weight:500;padding:6px 10px;border:0;background:transparent;cursor:pointer;color:#4D4F55;border-radius:10px}
-  .nb:hover{background:rgba(255,255,255,.6)} .nb.on{background:#fff;color:#17181B;font-weight:600}
-  .nb i{font-style:normal;color:#BDBEC2;width:16px;font-size:11.5px;font-variant-numeric:tabular-nums;padding-top:1px}
-  .seg{display:flex;background:#DCDFE7;border-radius:12px;padding:3px;gap:2px}
-  .seg button{flex:1;border:0;background:none;height:30px;border-radius:9px;font-family:inherit;font-size:12.5px;cursor:pointer;color:#4D4F55}
-  .seg button.on{background:#fff;color:#17181B;font-weight:600}
-  .demo{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-  .demo button{border:0;border-radius:10px;height:34px;font-family:inherit;font-size:12.5px;font-weight:600;cursor:pointer;background:#fff;color:#17181B}
-  .demo button.red{background:#D93131;color:#fff}
-  .phones{display:flex;gap:40px}
-  .note{font-size:11.5px;line-height:1.55;color:#8B8D93;margin-top:16px}
-  @media (max-width:1000px){.rail{display:none} #root>.phones{margin-left:auto}}
-  @media (max-width:860px){#root{padding:16px 0}.phones{flex-direction:column;align-items:center;gap:24px}}
-  /* 실제 휴대폰에서 열면: 틀 없이 화면 가득(가로 375 기준으로 맞춰 키운다) */
-  html.device,html.device body{background:#000;overflow:hidden;height:100%}
-  html.device #root{display:block;padding:0;min-height:0}
-  .dev{position:fixed;left:0;top:0;overflow:hidden}
-  .dev .n9{height:var(--devh)!important;border-radius:0!important;box-shadow:none!important}
-  .dev .n9.ar{--top:20px}
-  .dev .n9>div:first-child{display:none!important}
-  /* 시연 손잡이: 옆 여백(20px) 안의 가는 막대 — 화면의 글 · 거리 칩 · 목록을 가리지 않는다. 누르면 시연 메뉴 */
-  .dfab{position:fixed;right:0;top:42%;z-index:999;width:20px;height:72px;padding:0;border:0;background:transparent;color:transparent;font-size:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
-  .dfab::after{content:"";position:absolute;right:3px;top:12px;width:5px;height:48px;border-radius:3px;background:rgba(30,33,36,.45);box-shadow:0 0 0 1px rgba(255,255,255,.8)}
-  .dfab:focus-visible::after{box-shadow:0 0 0 2px #fff,0 0 0 4px #256EF4}
-  .dmenu{position:fixed;right:24px;top:calc(42% - 60px);z-index:999;display:grid;gap:6px;padding:10px;border-radius:12px;background:#fff;box-shadow:0 10px 30px -10px rgba(0,0,0,.5)}
-  .dmenu button{border:0;border-radius:8px;height:44px;padding:0 16px;font:700 15px/1 inherit;background:#F4F5F6;color:#1E2124;cursor:pointer}
-  .dmenu button.red{background:#D93131;color:#fff}
-  /* 웹사이트의 '앱에서 열기' · '앱으로 연습하기'로 들어온 큰 화면(app=1): 화면 목록 · 낮밤 두 대 없이 앱 한 대만 가운데에.
-     창이 낮으면 통째로 줄여 아래가 잘리지 않게 한다. 시연 손잡이는 폰 바로 오른쪽 밖에 둔다(화면을 가리지 않는다) */
-  .solo{position:fixed;left:0;top:0;width:100%;display:flex;align-items:center;justify-content:center;background:#E6E8EE}
-  .solo.nt{background:#101216}
-  .solo-fit{position:relative;flex-shrink:0}
-  .solo .dfab{position:absolute;right:-24px;top:42%}
-  .solo .dmenu{position:absolute;right:16px;top:calc(42% - 60px);width:max-content}
-  .solo .dmenu button{white-space:nowrap}
-  .solo-back{position:fixed;left:0;top:0;width:100%;height:100%;z-index:998;border:0;padding:0;background:transparent;cursor:default}
-  @media (min-width:760px){.solo .dmenu{right:auto;left:calc(100% + 34px)}}
-  .boot{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;background:#256EF4;color:#fff;font-size:17px;font-weight:700;line-height:1.5}
+  :root{--ink:#14202B;--paper:#F4F1EA;--lacquer:#0B0D10;--mute:#6B727B;--meta:#5F6670;--hair:rgba(20,32,43,.1);
+    --jade:#3E7A66;--jade-ink:#22473B;--celadon:#9CC3B3;--celadon-soft:#DCE7E3;--water:#5E8FB8;--amber:#E8A15A}
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{font-family:Pretendard,'Pretendard Variable',system-ui,sans-serif;background:#D9D7D2;color:var(--ink);-webkit-font-smoothing:antialiased;overflow:hidden;word-break:keep-all}
+  button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+  /* frame: phone on a desk screen, full screen on a phone */
+  #dev{position:relative;width:100vw;max-width:480px;margin:0 auto;height:100dvh;overflow:hidden;background:var(--paper)}
+  .framed body{display:grid;place-items:center}
+  .framed #dev{width:390px;height:844px;border-radius:47px;box-shadow:0 0 0 11px #111317,0 0 0 12px #2B2E34,0 44px 80px -30px rgba(0,0,0,.45);transform:scale(var(--fit,1))}
+  .sb,.island,.hi{display:none}
+  .framed .sb{display:flex;position:absolute;left:0;right:0;top:0;height:54px;align-items:center;justify-content:space-between;padding:0 30px 0 40px;font:600 16px/1 Pretendard;z-index:40;pointer-events:none}
+  .framed .island{display:block;position:absolute;left:50%;top:11px;width:124px;height:36px;margin-left:-62px;border-radius:20px;background:#000;z-index:41}
+  .framed .hi{display:block;position:absolute;left:50%;bottom:8px;width:134px;height:5px;margin-left:-67px;border-radius:3px;background:var(--ink);z-index:41;pointer-events:none}
+  #dev.dk .sb{color:#fff}#dev.dk .hi{background:#fff}
+  .top{--top:54px}
+  /* type */
+  .ey{font:500 11px/1.2 'IBM Plex Mono',ui-monospace,monospace;letter-spacing:.12em;text-transform:uppercase}
+  .k-ey{font:600 12px/1.2 Pretendard;letter-spacing:.04em}
+  .num{font-family:'Inter Tight',Pretendard,sans-serif;font-weight:300;letter-spacing:-.03em}
+  .unit{font:400 15px/1 Pretendard;letter-spacing:0;color:var(--mute)}
+  .h1{font:600 30px/1.22 Pretendard;letter-spacing:-.02em}
+  .bd{font:400 15px/1.5 Pretendard;color:#3B4651}
+  .wm{display:block}.wm path{fill:none}
+  /* screens */
+  .scr{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;padding:calc(env(safe-area-inset-top) + 20px) 0 120px;scrollbar-width:none}
+  .framed .scr{padding-top:64px}
+  .scr::-webkit-scrollbar{display:none}
+  .pad{padding:0 24px}
+  .sec{display:flex;justify-content:space-between;align-items:baseline;padding:0 24px}
+  .sec>.k-ey:first-child{color:var(--jade)}
+  .sec>.k-ey:first-child::before{content:'';display:inline-block;width:14px;height:1px;margin:0 8px 4px 0;vertical-align:middle;background:currentColor}
+  .card{border-radius:20px;background:#fff;box-shadow:0 0 0 1px rgba(20,32,43,.07),0 14px 28px -18px rgba(20,32,43,.35)}
+  .pill{display:inline-flex;align-items:center;gap:8px;height:30px;padding:0 14px;border-radius:15px;font:600 12px/1 Pretendard;letter-spacing:.02em}
+  .pill i{width:7px;height:7px;border-radius:4px}
+  .pill.prac{background:var(--celadon-soft);color:var(--jade-ink)}.pill.prac i{background:var(--jade)}
+  .pill.live{background:rgba(255,255,255,.14);color:#fff}.pill.live i{background:#FF6B6E}
+  .pill.demo{background:rgba(20,32,43,.06);color:var(--meta)}
+  .cta{display:flex;align-items:center;justify-content:space-between;height:54px;border-radius:27px;padding:0 9px 0 22px;font:600 17px/1 Pretendard;background:var(--jade-ink);color:#fff;width:100%}
+  .cta b{display:grid;place-items:center;width:36px;height:36px;border-radius:18px;background:#fff;color:var(--jade-ink);font-weight:400}
+  .cta.wh{background:#fff;color:var(--lacquer)}.cta.wh b{background:var(--lacquer);color:#fff}
+  .ghost{display:block;width:100%;height:44px;font:600 15px/1 Pretendard;color:var(--jade-ink)}
+  .rt{display:grid;grid-template-columns:28px 1fr auto;align-items:baseline;padding:12px 0 11px;border-top:1px solid var(--hair);text-align:left;width:100%}
+  .rt i{font:500 11px/1 'IBM Plex Mono',monospace;letter-spacing:.06em;font-style:normal;color:var(--jade)}
+  .rt p{font:600 17px/1.25 Pretendard}
+  .rt p small{display:block;margin-top:5px;font:400 12px/1.2 Pretendard;color:var(--mute)}
+  .rt .d{font:300 34px/1 'Inter Tight';letter-spacing:-.03em}
+  .rt .d span{font:400 15px/1 Pretendard;color:var(--mute);margin-left:2px}
+  /* tab bar */
+  .tab{position:absolute;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 16px);height:62px;border-radius:31px;display:flex;align-items:center;justify-content:space-between;padding:0 8px;background:rgba(255,255,255,.94);box-shadow:0 0 0 1px rgba(20,32,43,.07),0 16px 30px -16px rgba(20,32,43,.35);z-index:30}
+  .framed .tab{bottom:24px}
+  .tab button{display:flex;align-items:center;justify-content:center;gap:7px;height:46px;min-width:52px;border-radius:23px;color:#4A5560;font:600 15px/1 Pretendard;transition:background .25s}
+  .tab button.on{background:var(--celadon-soft);color:var(--jade-ink);padding:0 18px 0 15px}
+  .tab button span{display:none}.tab button.on span{display:inline}
+  .tab svg,.ico{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+  .tab button.dot::after{content:'';width:7px;height:7px;border-radius:4px;background:var(--amber);margin:-14px 0 0 -6px}
+  /* map block (home) */
+  .mmw{position:relative;width:min(340px,calc(100% - 50px));aspect-ratio:1;margin:10px auto 0}
+  .mm{position:absolute;inset:0;cursor:zoom-in}
+  .mm img,.mm canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  .mask{-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 8%,#000 90%,transparent 100%);mask-image:linear-gradient(180deg,transparent 0,#000 8%,#000 90%,transparent 100%)}
+  .pin{position:absolute;display:flex;flex-direction:column;align-items:center;transform:translate(-50%,calc(-100% + 3px));pointer-events:none}
+  .pin .bb{position:relative;display:flex;align-items:center;gap:7px;padding:7px 10px;border-radius:9px;background:#fff;box-shadow:0 0 0 1px rgba(20,32,43,.08),0 8px 16px -8px rgba(20,32,43,.45);font:600 13px/1 Pretendard;white-space:nowrap}
+  .pin .bb small{font:500 10px/1 'IBM Plex Mono',monospace;letter-spacing:.06em;color:var(--jade)}
+  .pin .bb::after{content:"";position:absolute;left:50%;bottom:-5px;margin-left:-5px;border:5px solid transparent;border-bottom:0;border-top-color:#fff}
+  .pin .st{width:1px;background:rgba(20,32,43,.6)}
+  .pin .ds{position:relative;width:16px;height:7px;border-radius:50%;background:#fff;box-shadow:0 0 0 1px rgba(20,32,43,.25),0 2px 4px -1px rgba(20,32,43,.35)}
+  .pin .ds::after{content:"";position:absolute;left:50%;top:50%;width:8px;height:3px;margin:-1.5px 0 0 -4px;border-radius:50%;background:var(--c,#14202B)}
+  .pin.you .ds{width:14px;height:6px;background:var(--jade-ink);box-shadow:0 0 0 2px #fff,0 0 0 3px rgba(20,32,43,.3)}
+  .pin.you .ds::after{display:none}
+  .place{position:absolute;left:-1px;top:4px;display:flex;align-items:center;gap:10px;padding:6px 14px 6px 6px;border-radius:14px;background:#fff;box-shadow:0 0 0 1px rgba(20,32,43,.08),0 12px 26px -14px rgba(20,32,43,.45);pointer-events:none}
+  .place .ph{flex:0 0 56px;height:44px;border-radius:9px;background:url(place-101.jpg) 50% 30%/cover no-repeat}
+  .place .t{font:600 15px/1.25 Pretendard;white-space:nowrap}.place .s{font:600 12px/1.3 Pretendard;color:var(--jade);margin-top:3px}
+  .note{position:absolute;left:-1px;top:77%;padding:8px 10px;font:500 11px/1.55 Pretendard;color:#4E5560;pointer-events:none;
+    background:linear-gradient(var(--jade),var(--jade)) 0 0/7px 1px,linear-gradient(var(--jade),var(--jade)) 0 0/1px 7px,linear-gradient(var(--jade),var(--jade)) 100% 0/7px 1px,linear-gradient(var(--jade),var(--jade)) 100% 0/1px 7px,linear-gradient(var(--jade),var(--jade)) 0 100%/7px 1px,linear-gradient(var(--jade),var(--jade)) 0 100%/1px 7px,linear-gradient(var(--jade),var(--jade)) 100% 100%/7px 1px,linear-gradient(var(--jade),var(--jade)) 100% 100%/1px 7px,rgba(244,241,234,.92);background-repeat:no-repeat}
+  .note b{font-weight:600;color:var(--ink)}
+  .hint{position:absolute;right:0;top:88%;display:flex;align-items:center;gap:6px;height:30px;padding:0 12px;border-radius:15px;background:rgba(255,255,255,.92);box-shadow:0 0 0 1px rgba(20,32,43,.08);font:600 12px/1 Pretendard;color:var(--jade-ink);pointer-events:none;animation:hint 2.4s ease-in-out infinite}
+  @keyframes hint{50%{transform:translateY(-3px)}}
+  /* rain strip */
+  .rain{margin:18px 24px 0;padding:14px 16px 12px;display:grid;grid-template-columns:auto 1fr;gap:4px 16px;align-items:end;border-radius:18px;background:#fff;box-shadow:0 0 0 1px rgba(20,32,43,.07);text-align:left;width:calc(100% - 48px)}
+  .rain .lab{grid-column:1/-1;display:flex;justify-content:space-between;font:600 12px/1 Pretendard;color:var(--meta)}
+  .rain .lab b{color:var(--water);font-weight:600}
+  .bars{display:flex;align-items:flex-end;gap:3px;height:38px}
+  .bars i{flex:1;border-radius:2px;background:rgba(94,143,184,.35)}
+  .bars i.now{background:var(--water)}
+  .bars i.f{background:repeating-linear-gradient(180deg,rgba(94,143,184,.4) 0 2px,transparent 2px 4px)}
+  /* zoom view */
+  #zoom{position:absolute;inset:0;z-index:50;background:#E9E5DC;opacity:0;pointer-events:none;transition:opacity .35s}
+  #zoom.on{opacity:1;pointer-events:auto}
+  #zv{position:absolute;inset:0;background:#F4F1EA;overflow:hidden;touch-action:none;cursor:crosshair}
+  #zgl{position:absolute;inset:0;width:100%;height:100%}
+  #zrain{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+  #zpins{position:absolute;inset:0;pointer-events:none}
+  .zback{position:absolute;left:16px;top:calc(env(safe-area-inset-top) + 14px);z-index:3;display:grid;place-items:center;width:40px;height:40px;border-radius:20px;background:rgba(255,255,255,.94);box-shadow:0 0 0 1px rgba(20,32,43,.08)}
+  .framed .zback{top:60px}
+  .ztag{position:absolute;right:16px;background:rgba(255,255,255,.94)!important;box-shadow:0 0 0 1px rgba(20,32,43,.08);top:calc(env(safe-area-inset-top) + 18px);z-index:3}
+  .framed .ztag{top:64px}
+  .zsheet{position:absolute;left:0;right:0;bottom:0;top:56%;border-radius:36px 36px 0 0;background:var(--paper);box-shadow:0 -1px 0 rgba(255,255,255,.7),0 -24px 40px -24px rgba(20,32,43,.45);overflow-y:auto;padding:22px 24px 40px;scrollbar-width:none}
+  .zsheet::-webkit-scrollbar{display:none}
+  .zsheet .grab{width:36px;height:4px;border-radius:2px;background:rgba(20,32,43,.18);margin:-10px auto 14px}
+  .lvl{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:12px}
+  .lvl i{height:6px;border-radius:3px;background:rgba(94,143,184,.18)}
+  .lvl i.on{background:var(--water)}
+  .lvl span{font:500 11px/1.2 Pretendard;color:var(--mute);margin-top:6px}
+  .lvl span.on{color:var(--ink);font-weight:600}
+  .chart{margin-top:20px}
+  .chart svg{display:block;width:100%;height:120px}
+  .seg{display:flex;gap:4px;margin-top:18px;padding:4px;border-radius:16px;background:rgba(20,32,43,.05)}
+  .seg button{flex:1;height:36px;border-radius:12px;font:600 13px/1 Pretendard;color:var(--meta)}
+  .seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(20,32,43,.15)}
+  .kv{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+  .kv>div{padding:14px 14px 12px;border-radius:16px;background:#fff;box-shadow:0 0 0 1px rgba(20,32,43,.06)}
+  .kv p{font:600 12px/1.2 Pretendard;color:var(--meta)}
+  .kv .num{font-size:30px;margin-top:10px;line-height:1}
+  .kv small{display:block;margin-top:6px;font:400 11.5px/1.35 Pretendard;color:var(--mute)}
+  .gauge{position:relative;height:8px;border-radius:4px;background:rgba(20,32,43,.08);margin-top:10px}
+  .gauge i{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:var(--water);transition:width .5s}
+  .gauge b{position:absolute;top:-4px;width:2px;height:16px;background:var(--ink)}
+  .exm{margin-top:18px;font:400 11.5px/1.5 Pretendard;color:var(--mute)}
+  /* walk / practice */
+  .vr{position:relative;padding-left:34px;margin-top:8px}
+  .vr::before{content:"";position:absolute;left:6px;top:10px;bottom:30px;width:1px;background:rgba(20,32,43,.3)}
+  .vr .st{position:relative;padding:0 0 22px;display:flex;justify-content:space-between;align-items:baseline}
+  .vr .st::before{content:"";position:absolute;left:-33px;top:4px;width:11px;height:11px;border-radius:6px;background:var(--c,#fff);box-shadow:0 0 0 3px var(--paper),0 0 0 4px var(--rg,rgba(20,32,43,.35))}
+  .vr .st.done::before{--c:var(--jade);--rg:var(--jade)}
+  .vr .st.cur::before{--c:#fff;--rg:var(--jade);box-shadow:0 0 0 3px var(--paper),0 0 0 4px var(--jade),0 0 0 9px rgba(156,195,179,.45)}
+  .vr .st p{font:600 17px/1.25 Pretendard}.vr .st p small{display:block;margin-top:5px;font:400 12px/1.3 Pretendard;color:var(--mute)}
+  .vr .st span{font:400 15px/1 Pretendard;color:var(--mute);white-space:nowrap;margin-left:10px}
+  .vr .st.done p{color:var(--mute)}
+  .big{font:300 88px/.9 'Inter Tight';letter-spacing:-.04em}
+  /* list rows */
+  .row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px 0;border-top:1px solid var(--hair);width:100%;text-align:left}
+  .row p{font:600 16px/1.3 Pretendard}.row p small{display:block;margin-top:4px;font:400 12px/1.35 Pretendard;color:var(--mute)}
+  .sw{flex:0 0 51px;position:relative;width:51px;height:31px;border-radius:16px;background:rgba(20,32,43,.16);transition:background .2s}
+  .sw::after{content:"";position:absolute;left:2px;top:2px;width:27px;height:27px;border-radius:14px;background:#fff;box-shadow:0 2px 4px rgba(0,0,0,.2);transition:left .2s}
+  .sw.on{background:var(--jade)}.sw.on::after{left:22px}
+  .chev{color:#9AA0A6}
+  /* dark live screens */
+  .dark{background:var(--lacquer);color:#fff}
+  .dark .bd{color:rgba(255,255,255,.82)}
+  .glow{position:absolute;left:-90px;top:-40px;width:470px;height:460px;border-radius:50%;filter:blur(40px);opacity:.9;pointer-events:none}
+  .glow.red{background:radial-gradient(closest-side,#C9323B 0%,#8E1F2E 45%,rgba(58,18,32,.6) 75%,transparent 100%)}
+  .glow.jade{background:radial-gradient(closest-side,#3E7A66 0%,#22473B 50%,rgba(20,40,34,.5) 78%,transparent 100%)}
+  .hr{position:relative;height:40px;margin-top:22px}
+  .hr .a{position:absolute;left:0;right:0;top:6px;height:1px;background:rgba(255,255,255,.26)}
+  .hr .g{position:absolute;top:5.5px;height:2px;background:var(--celadon)}
+  .hr b{position:absolute;top:2px;width:9px;height:9px;margin-left:-4.5px;border-radius:5px;background:var(--amber)}
+  .hr b.s{left:0;top:0;width:13px;height:13px;margin:0;border-radius:7px;background:#fff}
+  .hr b.e{right:0;left:auto;top:0;width:13px;height:13px;margin:0;border-radius:7px;background:var(--celadon)}
+  .hr p{position:absolute;left:0;right:0;top:22px;font:500 12px/1 Pretendard;color:rgba(255,255,255,.78);white-space:nowrap}
+  .hr p span{position:absolute;transform:translateX(-50%)}
+  .sheet{position:absolute;left:8px;right:8px;bottom:calc(env(safe-area-inset-bottom) + 8px);border-radius:39px;padding:26px 20px 12px;background:#16191E;box-shadow:0 0 0 1px rgba(255,255,255,.08)}
+  .sheet .in{padding:0 12px}
+  /* overlays */
+  .ov{position:absolute;inset:0;z-index:60;transform:translateX(100%);transition:transform .38s cubic-bezier(.2,.7,.2,1)}
+  .ov.on{transform:none}
+  .bk{display:grid;place-items:center;width:40px;height:40px;border-radius:20px;background:rgba(255,255,255,.92);box-shadow:0 0 0 1px rgba(20,32,43,.08);color:var(--ink)}
+  .dark .bk{background:rgba(255,255,255,.12);box-shadow:none;color:#fff}
+  .bk svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .hdr{display:flex;justify-content:space-between;align-items:center;padding:0 16px 0 16px;height:44px}
+  /* launch */
+  #launch{position:absolute;inset:0;z-index:90;background:var(--paper);display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .6s}
+  #launch.off{opacity:0;pointer-events:none}
+  #launch .glz{position:absolute;left:0;right:0;bottom:0;height:50%;background:linear-gradient(180deg,rgba(220,231,227,0) 0%,rgba(220,231,227,.75) 45%,#CFE0D9 80%,#BCD3CB 100%)}
+  .ld{position:absolute;bottom:80px;left:50%;width:80px;height:2px;margin-left:-40px;border-radius:1px;background:rgba(34,71,59,.16);overflow:hidden}
+  .ld i{display:block;width:40%;height:2px;background:var(--jade-ink);animation:ld 1.4s ease-in-out infinite}
+  @keyframes ld{from{transform:translateX(-100%)}to{transform:translateX(250%)}}
+  .toast{position:absolute;left:16px;right:16px;top:calc(env(safe-area-inset-top) + 12px);z-index:95;padding:14px 16px;border-radius:20px;background:rgba(255,255,255,.97);box-shadow:0 0 0 1px rgba(20,32,43,.08),0 18px 30px -18px rgba(20,32,43,.5);display:flex;gap:12px;align-items:flex-start;transform:translateY(-140%);transition:transform .4s}
+  .framed .toast{top:56px}
+  .toast.on{transform:none}
+  .toast .ap{flex:0 0 38px;height:38px;border-radius:10px;background:var(--paper);display:grid;place-items:center;box-shadow:inset 0 0 0 1px var(--hair)}
+  .toast p{font:600 14px/1.35 Pretendard}.toast p small{display:block;font-weight:400;color:var(--mute);margin-top:2px}
+  .fade-in{animation:fi .35s ease both}@keyframes fi{from{opacity:0;transform:translateY(6px)}}
 </style>
 </head>
 <body>
-<div id="root"><div class="boot" role="status"><svg viewBox="0 0 156 34" height="30" fill="none" aria-label="NARU" style="overflow:visible"><g stroke="#fff" stroke-width="3.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 31V4l22 27V4"/><path d="M44 31L57.5 4L71 31"/><path d="M90 31V4h11.5a8.5 8.5 0 0 1 0 17H90M102 21l10 10"/><path d="M130 4v15.5a11 11 0 0 0 22 0V4"/></g><circle cx="57.5" cy="24" r="3.6" fill="#FFB114"/></svg><span>나루를 준비하고 있어요</span></div></div>
-<script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
-<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
-<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
-<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
-<script type="text/babel" src="src/Kit9.jsx?v=1795575530"></script>
-<script src="assets/pano/list.js?v=1795575530"></script>
-<script src="assets/pano/walk.js?v=1795575530"></script>
-<script type="text/babel" src="src/Pano.jsx?v=1795575530"></script>
-<script src="assets/market/market.js?v=1795575530"></script>
-<script src="assets/market/risks3d.js?v=1795575530"></script>
-<script type="text/babel" src="src/Picto.jsx?v=1795575530"></script>
-<script type="text/babel" src="src/Market.jsx?v=1795575530"></script>
-<script type="text/babel" src="src/Lantern.jsx?v=1795575530"></script>
-<script type="text/babel" src="src/Ar.jsx?v=1795575530"></script>
-<script type="text/babel" src="src/World.jsx?v=1795575530"></script>
-<script type="text/babel" src="src/ScreensEvac.jsx?v=1795575530"></script>
-<script type="text/babel" src="src/ScreensWalk.jsx?v=1795575530"></script>
-<script type="text/babel" src="src/TopMap.jsx?v=1795575530"></script>
-<script type="text/babel" src="src/ScreensMain.jsx?v=1795575530"></script>
-<script type="text/babel" src="src/ScreensStart.jsx?v=1795575530"></script>
-<script type="text/babel" src="src/ScreensAuth.jsx?v=1795575530"></script>
-<script type="text/babel" src="src/Overlays.jsx?v=1795575530"></script>
-<script type="text/babel">
-// 나루 · 제출용 앱. 큰 화면 = 화면 목록(레일) + 낮 · 밤 두 대 / 휴대폰 = 틀 없이 화면 가득. 이전 화면은 archive.html 에 보관
-const GROUPS = [
-  ['처음 열 때', [['eSplash', '시작'], ['ePerm', '권한 안내'], ['eWelcome', '시작 · 로그인 고르기'], ['eTerms', '약관 동의'], ['eVerify', '본인 확인'], ['eProfile', '내 정보 설정'], ['eStart', '준비 끝 · 내 대피 카드'], ['eLoad', '연결 중 (다시 열 때)'], ['eLock', '경보 알림 (잠금 화면)']]],
-  ['평소', [['eNow', '홈 (스크롤)'], ['eNoti', '알림함'], ['eMap', '지도'], ['eFind', '대피'], ['eLearn', '배우기'], ['ePlan', '내 정보']]],
-  ['실제 경보', [['eRisk', '가는 길 조심할 곳'], ['eGuide', '길 안내 (직접 걷기)'], ['eDetour', '다른 곳으로 · 도움'], ['eArrive', '도착']]],
-  ['연습', [['eWater', '물 높이 체험']]],
-];
-const COMP = { eSplash: ESplash, ePerm: EPerm, eWelcome: EWelcome, eTerms: ETerms, eVerify: EVerify, eProfile: EProfile, eLoad: ELoad, eStart: EStart, eLock: ELock, eNow: ENow, eNoti: ENoti, eMap: EMap, eFind: EFind, eGuide: EGuide, eArrive: EArrive, eDetour: EDetour, eWater: EWater, ePlan: EPlan, eLearn: ELearn, eRisk: ERisk };
-const FLAT = GROUPS.flatMap(g => g[1]);
+<div id="dev">
+  <div class="island"></div>
+  <div class="sb"><span id="clock">9:41</span><i style="display:inline-flex;gap:6px;align-items:center"><svg width="18" height="12" viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1" fill="currentColor"/><rect x="5" y="5.5" width="3" height="6.5" rx="1" fill="currentColor"/><rect x="10" y="3" width="3" height="9" rx="1" fill="currentColor"/><rect x="15" y="0" width="3" height="12" rx="1" fill="currentColor"/></svg><svg width="16" height="12" viewBox="0 0 16 12"><path d="M8 11.5 1 4.2a10 10 0 0 1 14 0z" fill="currentColor"/></svg><svg width="26" height="12" viewBox="0 0 26 12"><rect x=".5" y=".5" width="22" height="11" rx="3.5" fill="none" stroke="currentColor" stroke-opacity=".45"/><rect x="2" y="2" width="16" height="8" rx="2" fill="currentColor"/><rect x="23.5" y="4" width="1.8" height="4" rx=".9" fill="currentColor" fill-opacity=".45"/></svg></i></div>
 
-const App = () => {
-  const L = k => { try { return JSON.parse(localStorage.getItem('naru11-' + k)); } catch (e) { return null; } };
-  // 개발용 바로가기: ?screen=eNow&theme=light&st={"alert":1}&ui={"still":1}&bare=1  (bare = 화면 레일 없이 폰만, 저절로 넘어가지 않음)
-  //   ui.sheet = 처음부터 열어 둘 판 ({"k":"call","n":"119"}) · ui.toast = 짧은 알림 글 · ui.scroll = 스크롤 자리
-  const Q = new URLSearchParams(location.search);
-  const qSt = (() => { try { return JSON.parse(Q.get('st') || 'null'); } catch (e) { return null; } })();
-  const bare = Q.get('bare') === '1';
-  const ui = (() => { try { return JSON.parse(Q.get('ui') || '{}') || {}; } catch (e) { return {}; } })();
-  if (bare && ui.still == null) ui.still = 1;
-  const [vw, setVw] = React.useState({ w: innerWidth, h: innerHeight });
-  React.useEffect(() => { const f = () => setVw({ w: innerWidth, h: innerHeight }); addEventListener('resize', f); return () => removeEventListener('resize', f); }, []);
-  const device = !bare && Q.get('frame') !== '1' && vw.w < 520;       // 실제 휴대폰: 틀 없이
-  React.useEffect(() => { document.documentElement.classList.toggle('device', device); }, [device]);
-  // 웹사이트(web/)의 '앱에서 열기' · '앱으로 연습하기'로 들어왔나 → 큰 화면에서도 화면 목록 · 두 대 보기 없이 앱 한 대만(solo).
-  //   주소에 app=1 을 남겨 새로 고치거나 주소를 복사해 열어도 같은 보기로 열린다. frame=1 은 늘 목록 보기, 주소를 바로 치고 들어오면 예전처럼 목록 보기
-  const fromSite = (() => { try { const r = new URL(document.referrer); return r.origin === location.origin && /\/web\/(index\.html)?$/.test(r.pathname); } catch (e) { return false; } })();
-  const solo = !bare && !device && vw.h >= 420 && Q.get('frame') !== '1' && (Q.get('app') === '1' || fromSite);   // 아주 낮은 창(가로로 든 폰)은 예전처럼 스크롤되는 보기
-  React.useEffect(() => {
-    if (bare || !fromSite || Q.get('app') === '1' || Q.get('frame') === '1') return;
-    try { history.replaceState(history.state, '', location.pathname + location.search + (location.search ? '&' : '?') + 'app=1' + location.hash); } catch (e) { }
-  }, []);
-  // solo 는 창 높이에 맞춰 줄이므로 창 크기를 놓치면 안 된다: resize 가 오지 않는 경우(확대 · 축소, 일부 환경)에도 다시 재게 문서 크기와 보이는 영역을 함께 지켜본다
-  React.useEffect(() => {
-    if (!solo) return;
-    const f = () => setVw(v => (v.w === innerWidth && v.h === innerHeight ? v : { w: innerWidth, h: innerHeight }));
-    let ro = null; try { ro = new ResizeObserver(f); ro.observe(document.documentElement); } catch (e) { }
-    return () => { if (ro) ro.disconnect(); };   // 손가락 확대(visualViewport)는 따라가지 않는다: 확대하면 폰이 줄어드는 일이 없게
-  }, [solo]);
-  const [scr, setScr] = React.useState(COMP[Q.get('screen')] ? Q.get('screen') : COMP[L('scr')] ? L('scr') : 'eSplash');
-  const [theme, setTheme] = React.useState(['both', 'light', 'dark'].includes(Q.get('theme')) ? Q.get('theme') : L('theme') || (innerWidth < 860 ? 'light' : 'both'));
-  // bare(캡처) = 저장된 상태를 섞지도 남기지도 않는다 — 앞 캡처의 걸음 · 알림 설정이 다음 장에 새지 않게
-  const [st, setSt] = React.useState(bare ? { ...(qSt || {}) } : { ...(L('st') || {}), ...(qSt || {}) });
-  const set = p => setSt(s => ({ ...s, ...p }));
-  React.useEffect(() => { if (bare) return; try { ['scr', 'theme', 'st'].forEach((k, i) => localStorage.setItem('naru11-' + k, JSON.stringify([scr, theme, st][i]))); } catch (e) { } }, [scr, theme, st]);
-  // 아래에서 올라오는 판 · 짧은 알림 (낮 · 밤 두 대가 같은 것을 보여 준다)
-  const [ov, setOv] = React.useState(ui.sheet || null), [tm, setTm] = React.useState(ui.toast || null), tmRef = React.useRef(0);
-  const toast = t => { setTm(t); clearTimeout(tmRef.current); tmRef.current = setTimeout(() => setTm(null), 2600); };
-  const go = k => { setOv(null); setScr(COMP[k] ? k : 'eNow'); };
-  const reset = () => { setOv(null); setSt({}); setScr('eSplash'); };
-  const scrRef = React.useRef(scr); scrRef.current = scr;
-  React.useEffect(() => {
-    if (bare) return;
-    const onPop = () => {
-      const q = s => document.querySelector(s);
-      const b = q('.n9 .ov-head .ar-ib') || q('.n9 .ar-band .bar .ar-ib[aria-label="뒤로"]') || q('.n9 .pg-top .bar .ar-ib[aria-label="뒤로"]') || q('.n9 .ar-band .bar .ar-ib[aria-label="연습 닫기"]');
-      if (b) b.click(); else if (['eMap', 'eFind', 'eLearn', 'ePlan'].includes(scrRef.current)) setScr('eNow'); else return;
-      try { history.pushState({ naru: 1 }, ''); } catch (e) { }
-    };
-    try { history.pushState({ naru: 1 }, ''); } catch (e) { }
-    addEventListener('popstate', onPop); return () => removeEventListener('popstate', onPop);
-  }, []);
-  const C = COMP[scr];
-  const idx = FLAT.findIndex(x => x[0] === scr);
-  const label = String(idx + 1).padStart(2, '0') + ' ' + (FLAT[idx] || ['', ''])[1];
-  // 라이트 = 낮(평소 14:00 · 경보 15:40), 다크 = 밤(평소 21:00 · 경보 22:40)
-  const drillM = st.mode === 'drill', real = !!st.alert && !drillM;
-  const alertClock = scr === 'eLock' || (['eGuide', 'eArrive', 'eDetour'].includes(scr) ? !drillM : ['eNow', 'eFind', 'eRisk', 'eNoti'].includes(scr) && real);
-  const clock = night => (alertClock ? ltTime(night).alert : ltTime(night).calm);
-  // 시연 단추 (폰 화면 안에는 시연용 단추를 두지 않는다 — 큰 화면은 레일, 휴대폰은 옆의 작은 '시연' 단추)
-  const sendAlert = () => { setOv(null); set({ alert: 1, alertSaid: 0, mode: 'real', arrived: null, here: 0, step: 0, at: null, sel: null, rkFocus: null, from: null, rk: null, rkMode: null, walkS: null, walkFrom: null, detourAt: null, detourFrom: null, wfrom: null, waitAt: null, notiRead: 0 }); setScr('eLock'); };
-  const endAlert = () => { setOv(null); set({ alert: 0, lastAlert: st.alert ? 1 : st.lastAlert || 0, alertSaid: 0, mode: 'real', arrived: null, here: 0, step: 0, at: null, sel: null, rkFocus: null, from: null, rk: null, rkMode: null, walkS: null, walkFrom: null, detourAt: null, detourFrom: null, wfrom: null, waitAt: null }); setScr('eNow'); };
-  const inner = night => (
-    <div className={'fsz fs-' + (st.fs || 'm') + (st.hc ? ' hc' : '')} style={{ display: 'contents' }}>
-      <C go={go} st={st} set={set} ui={ui} night={night} pop={setOv} toast={toast} />
-      <Overlay ov={ov} close={() => setOv(null)} toast={toast} st={st} reset={reset} />
-      <Toast text={tm} />
+  <main id="view"></main>
+
+  <nav class="tab" id="tab" aria-label="메뉴"></nav>
+
+  <!-- zoom: tap the map block -->
+  <section id="zoom" aria-label="지도 확대">
+    <div id="zv"><canvas id="zgl" aria-label="강변아파트 단지 입체 지도"></canvas><canvas id="zrain"></canvas><div id="zpins"></div></div>
+    <button class="zback" id="zclose" aria-label="지도 닫기"><svg class="ico" viewBox="0 0 24 24" style="width:18px;height:18px"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></button>
+    <span class="pill demo ztag">예시 시나리오</span>
+    <div class="zsheet" id="zsheet"></div>
+  </section>
+
+  <section class="ov" id="ov"></section>
+
+  <div id="launch">
+    <div class="glz"></div>
+    <svg class="wm" viewBox="0 0 156 34" width="168" style="position:relative" aria-label="NARU"><g stroke="#22473B" stroke-width="1.5"><path d="M4 31V4l22 27V4"/><path d="M44 31L57.5 4L71 31"/><path d="M90 31V4h11.5a8.5 8.5 0 0 1 0 17H90M102 21l10 10"/><path d="M130 4v15.5a11 11 0 0 0 22 0V4"/></g></svg>
+    <p style="position:relative;margin-top:22px;font:500 15px/1 Pretendard;letter-spacing:.2em;color:#2F5E4F">물보다 먼저</p>
+    <div class="ld"><i></i></div>
+    <p style="position:absolute;bottom:52px;font:500 12px/1 Pretendard;letter-spacing:.08em;color:var(--jade-ink)">갈 곳을 찾는 중</p>
+  </div>
+  <div class="toast" id="toast"></div>
+  <div class="hi"></div>
+</div>
+
+<script>
+/* ───────────── data (all example values; curb 21 cm is the measured one) ───────────── */
+const HOURS = ['17시','18시','19시','20시','21시','22시','23시','0시','1시'];   // index 5 = 지금
+const NOW = 5;
+const RAIN = [2, 4, 6, 9, 12, 18, 24, 31, 22];                    // mm/h, 예시
+const RIVER = [3.2, 3.4, 3.6, 3.8, 3.95, 4.1, 4.6, 5.3, 5.9];       // m, 예시 (기준 6.0)
+const RIVER_MARK = 6.0;
+const QUAD = [[.012,.288],[.581,.127],[.991,.488],[.396,.830]];   // top face of the block in the map image (L,T,R,B)
+const SPOTS = [
+  { id:'home',  n:'',   name:'101동 · 우리 집', sub:'지금 여기 · 7층', x:.41,  y:.256, c:'you',  base:5.4, k:30,
+    say:'현관 앞이 먼저 젖어요. 엘리베이터 말고 계단으로 내려가요.' },
+  { id:'park',  n:'',   name:'지하주차장 입구', sub:'물이 가장 먼저 모이는 곳', x:.347, y:.625, c:'water', base:4.8, k:37.5,
+    say:'차는 두고 가요. 지하로 내려가지 않아요.' },
+  { id:'b103',  n:'02', name:'103동 3층', sub:'물이 먼저 오면 갈 곳', x:.51,  y:.467, c:'safe', base:5.6, k:28, up:true,
+    say:'길에 물이 이미 찼다면, 건너지 말고 가장 가까운 높은 건물 3층 이상으로.' },
+  { id:'road',  n:'01', name:'큰길 · 마른 땅', sub:'물이 오기 전에 갈 곳', x:.625, y:.689, c:'safe', base:6.6, k:20,
+    say:'보도 턱 21 cm를 넘어 큰길로. 물이 오기 전에 가는 곳이에요.' },
+  { id:'river', n:'',   name:'강변 산책로', sub:'강과 가장 가까운 길', x:.20,  y:.33,  c:'water', base:4.0, k:45,
+    say:'비가 오는 날엔 다가가지 않아요.' },
+];
+const MAPIMG = "minimap.jpg";
+const lvlOf = mm => mm < 3 ? 0 : mm < 15 ? 1 : mm < 30 ? 2 : 3;
+const LVL = ['약한 비','보통 비','강한 비','매우 강한 비'];
+const depth = (s, r) => Math.max(0, Math.round((r - s.base) * s.k));
+const cum = i => RAIN.slice(0, i + 1).reduce((a, b) => a + b, 0);
+const riskOf = r => r < 4.5 ? ['낮음','지금은 움직이지 않아도 돼요. 바뀌는 순간 바로 알려 드려요.'] : r < 5.5 ? ['주의','짐은 하나만. 신발을 신고 기다려요.'] : ['높음','물이 오기 전에 큰길로 가요.'];
+
+/* ───────────── icons / helpers ───────────── */
+const IC = { map:'<path d="M3.5 6.5 9 4.5l6 2 5.5-2v13l-5.5 2-6-2-5.5 2z"/><path d="M9 4.5v13M15 6.5v13"/>', walk:'<circle cx="6" cy="18" r="2.2"/><circle cx="18" cy="6" r="2.2"/><path d="M8 17.2c6-1 2.5-9.4 8-10.4"/>', bell:'<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.8h-15z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/>', me:'<circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/>',
+  back:'<path d="M14.5 5.5 8 12l6.5 6.5"/>', chev:'<path d="M9.5 5.5 16 12l-6.5 6.5"/>', drop:'<path d="M12 3.5s-6 6.6-6 10.8a6 6 0 0 0 12 0C18 10.1 12 3.5 12 3.5z"/>' };
+const ico = (k, s = 21) => `<svg class="ico" viewBox="0 0 24 24" style="width:${s}px;height:${s}px">${IC[k]}</svg>`;
+const WM = (w, c = '#22473B', sw = 2.2) => `<svg class="wm" viewBox="0 0 156 34" width="${w}" aria-label="NARU"><g stroke="${c}" stroke-width="${sw}"><path d="M4 31V4l22 27V4"/><path d="M44 31L57.5 4L71 31"/><path d="M90 31V4h11.5a8.5 8.5 0 0 1 0 17H90M102 21l10 10"/><path d="M130 4v15.5a11 11 0 0 0 22 0V4"/></g></svg>`;
+const BK = (fn) => `<button class="bk" onclick="${fn}" aria-label="뒤로">${ico('back', 18)}</button>`;
+const $ = s => document.querySelector(s);
+const VAN = (w, dk) => { const ink = dk ? '#E9EEEB' : '#14202B', body = dk ? '#1C2126' : '#FBFAF7', glass = dk ? '#2A3238' : '#DCE7E3', mint = '#9CC3B3';
+  // NARU 72 = her 3D-printed prototype: a low rounded pod shell, open rib cage along the side, a round disc on the roof, no visible wheels.
+  return `<svg viewBox="0 0 300 150" width="${w}" style="display:block;max-width:100%"><ellipse cx="152" cy="126" rx="128" ry="5" fill="${ink}" fill-opacity=".12"/><path d="M16 118C10 84 52 44 130 38C214 32 282 62 288 104C290 116 284 120 272 120H28C20 120 17 120 16 118Z" fill="${body}" stroke="${ink}" stroke-width="2" stroke-linejoin="round"/><path d="M58 72C84 56 118 50 146 50C152 50 154 54 154 60V88C154 92 151 94 147 94H66C56 94 50 84 58 72Z" fill="${glass}" stroke="${ink}" stroke-width="1.6"/><path d="M166 52C196 52 228 60 248 74C256 80 254 92 244 92H170C166 92 164 90 164 86V56C164 53 165 52 166 52Z" fill="${glass}" stroke="${ink}" stroke-width="1.6"/><path d="M98 54C92 66 90 80 92 94M206 56C212 68 214 80 212 92" fill="none" stroke="${ink}" stroke-width="2.4" stroke-linecap="round"/><path d="M22 106C70 100 120 99 170 100C214 101 252 103 286 108" fill="none" stroke="${mint}" stroke-width="8" stroke-linecap="round"/><path d="M24 98C60 70 90 62 120 60" fill="none" stroke="${ink}" stroke-opacity=".35" stroke-width="1.2" stroke-linecap="round"/><ellipse cx="150" cy="36" rx="34" ry="6.5" fill="${body}" stroke="${ink}" stroke-width="1.8"/><path d="M116 36v-4M184 36v-4" stroke="${ink}" stroke-width="1.8"/><ellipse cx="150" cy="32" rx="34" ry="6.5" fill="${body}" stroke="${ink}" stroke-width="1.8"/><path d="M140 31.5a10 3 0 0 1 20 0M144 31.8a6 1.8 0 0 1 12 0" fill="none" stroke="${ink}" stroke-opacity=".45" stroke-width="1.1"/><text x="40" y="116" font-family="IBM Plex Mono" font-weight="500" font-size="9.5" letter-spacing="1.4" fill="${ink}">NARU 72</text><circle cx="281" cy="96" r="3.5" fill="#E8A15A"/><g fill="none" stroke="${ink}" stroke-width="1.5" stroke-linecap="round"><circle cx="186" cy="76" r="4.5"/><path d="M186 70.5v-5h5.5"/><circle cx="186" cy="61" r="2.3"/></g></svg>`; };
+
+/* ───────────── frame fit ───────────── */
+const framed = () => innerWidth > 520 && !matchMedia('(pointer:coarse)').matches;
+function fit() { document.documentElement.classList.toggle('framed', framed());
+  if (framed()) document.documentElement.style.setProperty('--fit', Math.min(1, (innerHeight - 40) / 868, (innerWidth - 40) / 414).toFixed(3)); }
+addEventListener('resize', () => { fit(); rains.forEach(r => r.size()); if (Z.open) zLayout(false); });
+
+/* ───────────── rain on the block (canvas) ───────────── */
+// Drops fall onto points inside the block's top face and leave a small ring there. map(u,v) turns image fractions into canvas px.
+function Rain(cv, map, scaleFn, inv) {
+  const ctx = cv.getContext('2d'); let W = 0, H = 0, dpr = 1; const drops = [], rings = []; let mm = 18, on = true;
+  const self = { set(v) { mm = v; }, stop() { on = false; }, start() { if (!on) { on = true; loop(); } },
+    size() { const r = cv.getBoundingClientRect(); dpr = Math.min(2, devicePixelRatio || 1); W = r.width; H = r.height; cv.width = W * dpr; cv.height = H * dpr; } };
+  function pt() { const a = Math.random(), b = Math.random(), q = QUAD;   // bilinear inside L-T-R-B quad
+    const top = [q[0][0] + (q[1][0] - q[0][0]) * a, q[0][1] + (q[1][1] - q[0][1]) * a];
+    const bot = [q[3][0] + (q[2][0] - q[3][0]) * a, q[3][1] + (q[2][1] - q[3][1]) * a];
+    return [top[0] + (bot[0] - top[0]) * b, top[1] + (bot[1] - top[1]) * b]; }
+  function loop() { if (!on) return; requestAnimationFrame(loop); if (!W) self.size(); if (!W) return;
+    const s = scaleFn ? scaleFn() : 1;
+    let n = mm / (s > 1 ? 5 : 14) * (W / 340); while (n > 0) { if (Math.random() < n) { let p = null; if (s > 1) { for (let k = 0; k < 6 && !p; k++) { const x = Math.random() * W, y = Math.random() * H; if (inv && inQ(inv(x, y))) p = [x, y]; } } else { const [u, v] = pt(); p = map(u, v); } if (p) { const fall = (70 + Math.random() * 150) * Math.sqrt(s); drops.push({ x: p[0] - fall * .18, y: p[1] - fall, tx: p[0], ty: p[1], v: (7 + Math.random() * 5) * Math.sqrt(s), L: (9 + Math.random() * 10) * Math.sqrt(s) }); } } n -= 1; }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+    ctx.lineCap = 'round';
+    for (let i = drops.length - 1; i >= 0; i--) { const d = drops[i]; d.y += d.v; d.x += d.v * .18;
+      if (d.y >= d.ty) { rings.push({ x: d.tx, y: d.ty, r: 0.5, a: .7, m: (3 + Math.random() * 3) * Math.sqrt(s) }); drops.splice(i, 1); continue; }
+      const g = ctx.createLinearGradient(d.x, d.y - d.L, d.x, d.y); g.addColorStop(0, 'rgba(70,110,140,0)'); g.addColorStop(1, 'rgba(52,88,118,.85)');
+      ctx.strokeStyle = g; ctx.lineWidth = s > 1 ? 1.5 : 1.15; ctx.beginPath(); ctx.moveTo(d.x - d.L * .18, d.y - d.L); ctx.lineTo(d.x, d.y); ctx.stroke(); }
+    for (let i = rings.length - 1; i >= 0; i--) { const r = rings[i]; r.r += .35 * Math.sqrt(s); r.a -= .025;
+      if (r.a <= 0 || r.r > r.m) { rings.splice(i, 1); continue; }
+      ctx.strokeStyle = `rgba(235,242,246,${r.a})`; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(r.x, r.y, r.r, r.r * .42, 0, 0, Math.PI * 2); ctx.stroke(); }
+  }
+  loop(); return self;
+}
+const rains = [];
+
+/* ───────────── state + router ───────────── */
+const S = { tab: 'home', t: NOW, spot: 'home', walk: null, van: false, wheel: true, alertsOn: true, nightOn: true, seenLeaflet: false };
+function setTab(t) { S.tab = t; renderTab(); render(); }
+function renderTab() {
+  $('#tab').innerHTML = [['home', 'map', '지도'], ['walk', 'walk', '걷기'], ['alerts', 'bell', '알림'], ['me', 'me', '나']]
+    .map(([k, i, n]) => `<button class="${k === S.tab ? 'on' : ''}${k === 'walk' && !S.walkDone ? ' dot' : ''}" onclick="setTab('${k}')" aria-label="${n}">${ico(i)}<span>${n}</span></button>`).join(''); }
+function render() { rains.forEach(r => r.stop()); rains.length = 0;
+  const v = $('#view'); v.innerHTML = `<div class="scr">${VIEWS[S.tab]()}</div>`; $('#dev').classList.remove('dk');
+  if (S.tab === 'home') homeMount(); }
+
+/* ───────────── HOME ───────────── */
+const VIEWS = {};
+VIEWS.home = () => { const r = RAIN[NOW], [risk, say] = riskOf(RIVER[NOW]);
+  return `
+  <div class="sec" style="align-items:center;height:24px">${WM(72)}<p class="k-ey" style="display:flex;align-items:center;gap:7px;color:var(--jade-ink)"><span style="width:6px;height:6px;border-radius:3px;background:var(--jade)"></span>강 지켜보는 중</p></div>
+  <div class="mmw">
+    <div class="mm mask" id="mm" role="button" tabindex="0" aria-label="지도 확대해서 강수량 보기">
+      <img src="minimap.jpg" alt=""><canvas id="hrain"></canvas>
     </div>
-  );
-  const [menu, setMenu] = React.useState(false);
-  if (device) {
-    const k = vw.w / 375, H = Math.round(vw.h / k);
-    const night = st.devNight != null ? !!st.devNight : !!(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
-    const act = f => () => { setMenu(false); f(); };
-    return (
-      <>
-        <div className="dev" style={{ width: vw.w, height: vw.h }}>
-          <div style={{ width: 375, height: H, transform: `scale(${k})`, transformOrigin: '0 0', '--devh': H + 'px' }}>
-            <Phone dark={night} label={label} time={clock(night)} skin="ar">{inner(night)}</Phone>
-          </div>
-        </div>
-        {Q.get('demo') !== '0' && <button className="dfab" aria-label="시연 메뉴" onClick={() => setMenu(v => !v)}>시연</button>}
-        {menu && <div className="dmenu">
-          <button className="red" onClick={act(sendAlert)}>경보 보내기</button>
-          <button onClick={act(endAlert)}>경보 끝내기</button>
-          <button onClick={act(() => set({ devNight: !night }))}>{night ? '낮으로' : '밤으로'}</button>
-          <button onClick={act(reset)}>처음 상태로</button>
-        </div>}
-      </>
-    );
-  }
-  if (solo) {
-    // 앱 한 대만: 낮(라이트)으로 열고, 옆 손잡이의 시연 메뉴에서 밤으로 바꾼다. 창 높이에 맞춰 줄인다(키우지는 않는다)
-    const night = !!st.devNight;
-    const k = Math.max(.45, Math.min(1, (vw.h - 32) / 780, (vw.w - 64) / 375));
-    const act = f => () => { setMenu(false); f(); };
-    return (
-      <div className={'solo' + (night ? ' nt' : '')} style={{ height: vw.h }}>
-        <div className="solo-fit" style={{ width: Math.round(375 * k), height: Math.round(780 * k) }}>
-          <div style={{ position: 'relative', zIndex: 0, width: 375, height: 780, transform: k < 1 ? `scale(${k})` : undefined, transformOrigin: '0 0' }}>
-            <Phone dark={night} label={label} time={clock(night)} skin="ar">{inner(night)}</Phone>
-          </div>
-          {Q.get('demo') !== '0' && <button className="dfab" aria-label="시연 메뉴" aria-expanded={menu} onClick={() => setMenu(v => !v)}>시연</button>}
-          {menu && <button className="solo-back" tabIndex={-1} aria-label="시연 메뉴 닫기" onClick={() => setMenu(false)} />}
-          {menu && <div className="dmenu">
-            <button className="red" onClick={act(sendAlert)}>경보 보내기</button>
-            <button onClick={act(endAlert)}>경보 끝내기</button>
-            <button onClick={act(() => set({ devNight: !night }))}>{night ? '낮으로' : '밤으로'}</button>
-            <button onClick={act(reset)}>처음 상태로</button>
-          </div>}
-        </div>
-      </div>
-    );
-  }
-  let n = 0;
-  return (
-    <>
-      <div className="rail" style={bare ? { display: 'none' } : null}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}><Logo h={10} /><span style={{ fontSize: 11, color: '#8B8D93' }}>공공 서비스판 · 낮과 밤</span></div>
-        <div className="h">모드</div>
-        <div className="seg">{[['both', '나란히'], ['light', '낮 · 라이트'], ['dark', '밤 · 다크']].map(([k, l]) => <button key={k} className={theme === k ? 'on' : ''} onClick={() => setTheme(k)}>{l}</button>)}</div>
-        <div className="h">시연</div>
-        <div className="demo">
-          <button className="red" onClick={sendAlert}>경보 보내기</button>
-          <button onClick={endAlert}>경보 끝내기</button>
-          <button onClick={reset}>처음 상태로</button>
-        </div>
-        {GROUPS.map(([g, items]) => (
-          <div key={g}>
-            <div className="h">{g}</div>
-            {items.map(([k, l]) => { n++; return <button key={k} className={'nb' + (scr === k ? ' on' : '')} onClick={() => go(k)}><i>{String(n).padStart(2, '0')}</i>{l}</button>; })}
-          </div>
-        ))}
-        <div className="note">라이트는 낮, 다크는 밤이에요. 길과 물 화면의 배경은 언리얼 원본 렌더예요. 실측이 아닌 값에는 '예시'. 119 · 112 · 로그인은 시연이라 실제로 걸리거나 보내지지 않아요. 이전 화면은 archive.html에 있어요.</div>
-      </div>
-      <div className="phones">
-        {theme !== 'dark' && <Phone label={label + ' · 낮'} time={clock(false)} skin="ar">{inner(false)}</Phone>}
-        {theme !== 'light' && <Phone dark label={label + ' · 밤'} time={clock(true)} skin="ar">{inner(true)}</Phone>}
-      </div>
-    </>
-  );
-};
-ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+    <div class="pin you" style="left:41.02%;top:25.59%"><span class="st" style="height:30px"></span><span class="ds"></span></div>
+    <div class="pin" style="left:34.67%;top:62.5%;--c:var(--water)"><span class="st" style="height:0"></span><span class="ds"></span></div>
+    <div class="pin" style="left:50.98%;top:46.68%;--c:var(--jade)"><span class="bb"><small>02</small>103동 3층</span><span class="st" style="height:12px"></span><span class="ds"></span></div>
+    <div class="pin" style="left:62.5%;top:68.85%;--c:var(--jade)"><span class="bb"><small>01</small>큰길</span><span class="st" style="height:12px"></span><span class="ds"></span></div>
+    <div class="place"><div class="ph"></div><div><p class="t">강변아파트 · 101동</p><p class="s">지금 여기 · 7층</p></div></div>
+    <div class="note">강 <b>6.0 m</b>일 때<br>주차장 약 <b>45 cm</b> · 예시</div>
+    <span class="hint">눌러서 확대 ↗</span>
+  </div>
+  <button class="rain" onclick="openZoom('home')" aria-label="강수량 자세히">
+    <p class="lab"><span>지금 이 동네 비 · 예시</span><b>${LVL[lvlOf(r)]}</b></p>
+    <p class="num" style="font-size:40px;line-height:1">${r}<span class="unit"> mm/시간</span></p>
+    <div class="bars">${RAIN.map((m, i) => `<i class="${i === NOW ? 'now' : i > NOW ? 'f' : ''}" style="height:${Math.max(8, m / 31 * 100)}%"></i>`).join('')}</div>
+  </button>
+  <div class="sec" style="margin-top:28px"><p class="k-ey">침수 위험</p><p class="k-ey" style="color:var(--meta)">지금 · 강 ${RIVER[NOW].toFixed(1)} m</p></div>
+  <div class="sec" style="margin-top:14px;align-items:flex-start;gap:20px">
+    <p class="num" style="font-size:60px;line-height:.8;color:var(--jade-ink);font-family:Pretendard;font-weight:300;letter-spacing:-.04em">${risk}</p>
+    <p style="width:190px;font:400 15px/1.45 Pretendard;color:#3B4651">${say}</p>
+  </div>
+  <div class="sec" style="margin-top:30px"><p class="k-ey">어디로 갈지</p><button class="k-ey" style="color:var(--jade-ink)" onclick="setTab('walk')">한 번 걸어 보기 ↗</button></div>
+  <div class="pad" style="margin-top:12px">
+    <button class="rt" onclick="openZoom('road')"><i>01</i><p>큰길, 마른 땅<small>물이 오기 전에</small></p><b class="d">115<span>m</span></b></button>
+    <button class="rt" onclick="openZoom('b103')"><i>02</i><p>103동 3층<small>물이 먼저 오면</small></p><b class="d">40<span>m</span></b></button>
+  </div>
+  <p class="pad exm">거리·수위·강수량은 예시 값이에요. 보도 턱 21 cm만 실제로 잰 값이에요.</p>`; };
+function homeMount() { const mm = $('#mm'), cv = $('#hrain');
+  const r = Rain(cv, (u, v) => [u * cv.clientWidth, v * cv.clientHeight]); r.set(RAIN[NOW]); rains.push(r);
+  const go = e => { const b = mm.getBoundingClientRect(); const u = (e.clientX - b.left) / b.width, v = (e.clientY - b.top) / b.height; openZoom(nearest(u, v).id, [u, v]); };
+  mm.addEventListener('click', go); mm.addEventListener('keydown', e => { if (e.key === 'Enter') openZoom('home'); }); }
+function inQ([u, v]) { const q = QUAD; let c = false; for (let i = 0, j = 3; i < 4; j = i++) { const [xi, yi] = q[i], [xj, yj] = q[j]; if ((yi > v) !== (yj > v) && u < (xj - xi) * (v - yi) / (yj - yi) + xi) c = !c; } return c; }
+const nearest = (u, v) => SPOTS.reduce((a, s) => ((s.x - u) ** 2 + (s.y - v) ** 2 < (a.x - u) ** 2 + (a.y - v) ** 2 ? s : a));
+
+/* ───────────── ZOOM (map → place, rain + rainfall) ─────────────
+   The zoomed map is drawn with WebGL so the ground carries on past the block: the block's top face is the plane (homography
+   unit square → QUAD); outside the face (the side walls, the empty paper) the plane continues as mirrored copies of the same ground,
+   under a light paper veil that grows with distance — the original picture itself is never altered. Towers that stick up past the
+   back edges are kept from the original picture. */
+const Z = { open: false, s: 1, tx: 0, ty: 0, side: 340, T: null, f: [.41, .256], rain: null, gl: null, raf: 0, pins: [] };
+function homog(p) { const [x0, y0] = p[0], [x1, y1] = p[1], [x2, y2] = p[2], [x3, y3] = p[3];
+  const dx1 = x1 - x2, dx2 = x3 - x2, dx3 = x0 - x1 + x2 - x3, dy1 = y1 - y2, dy2 = y3 - y2, dy3 = y0 - y1 + y2 - y3, den = dx1 * dy2 - dx2 * dy1;
+  const g = (dx3 * dy2 - dx2 * dy3) / den, h = (dx1 * dy3 - dx3 * dy1) / den;
+  return [x1 - x0 + g * x1, x3 - x0 + h * x3, x0, y1 - y0 + g * y1, y3 - y0 + h * y3, y0, g, h, 1]; }
+function inv3(m) { const [a, b, c, d, e, f, g, h, i] = m, A = e * i - f * h, B = -(d * i - f * g), C = d * h - e * g, det = a * A + b * B + c * C;
+  return [A, -(b * i - c * h), b * f - c * e, B, a * i - c * g, -(a * f - c * d), C, -(a * h - b * g), a * e - b * d].map(v => v / det); }
+const HQ = homog(QUAD), HQi = inv3(HQ);
+function glInit() { const cv = $('#zgl'), gl = cv.getContext('webgl', { premultipliedAlpha: false, preserveDrawingBuffer: true }); if (!gl) return null;
+  const vs = 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
+  const fs = `precision highp float;uniform sampler2D T;uniform vec2 V;uniform vec3 Z;uniform mat3 H,Hi;
+    vec3 pap=vec3(.957,.945,.918);
+    vec2 toImg(vec2 uv){vec3 q=H*vec3(uv,1.);return q.xy/q.z;}
+    vec3 ground(vec2 uv){vec2 m=1.-abs(mod(uv,2.)-1.);vec3 c=texture2D(T,toImg(m)).rgb;
+      float d=max(max(-uv.x,uv.x-1.),max(-uv.y,uv.y-1.));float k=.16+.5*clamp(d/3.,0.,1.);
+      float l=dot(c,vec3(.3,.59,.11));c=mix(c,vec3(l),.25);return mix(c,pap,k);}
+    void main(){vec2 px=vec2(gl_FragCoord.x,V.y-gl_FragCoord.y);vec2 im=(px-Z.xy)/Z.z;
+      vec3 q=Hi*vec3(im,1.);vec2 uv=q.xy/q.z;vec3 col;
+      bool far=q.z<=0.||abs(uv.x-.5)>7.||abs(uv.y-.5)>7.;
+      bool inImg=im.x>=0.&&im.x<=1.&&im.y>=0.&&im.y<=1.;
+      bool face=uv.x>=0.&&uv.x<=1.&&uv.y>=0.&&uv.y<=1.;
+      if(inImg){vec3 o=texture2D(T,im).rgb;float l=dot(o,vec3(.3,.59,.11));float s=max(o.r,max(o.g,o.b))-min(o.r,min(o.g,o.b));
+        bool behind=(uv.y<0.||uv.x>1.)&&uv.x>=-.02&&uv.y<=1.02;
+        if(face||(behind&&!(l>.86&&s<.07)))col=o;else col=far?pap:ground(uv);}
+      else col=far?pap:ground(uv);
+      gl_FragColor=vec4(col,1.);}`;
+  const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); return o; };
+  const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(pr); gl.useProgram(pr);
+  const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+  const loc = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+  const tx = gl.createTexture(), img = new Image(); img.onload = () => { gl.bindTexture(gl.TEXTURE_2D, tx); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, img);
+    [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].forEach(k => gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE));
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); Z.ready = true; };
+  img.src = MAPIMG;
+  const tr = m => [m[0], m[3], m[6], m[1], m[4], m[7], m[2], m[5], m[8]];   // row-major → GL column-major
+  gl.uniformMatrix3fv(gl.getUniformLocation(pr, 'H'), false, tr(HQ)); gl.uniformMatrix3fv(gl.getUniformLocation(pr, 'Hi'), false, tr(HQi));
+  return { gl, cv, uV: gl.getUniformLocation(pr, 'V'), uZ: gl.getUniformLocation(pr, 'Z') }; }
+function glDraw() { const G = Z.gl; if (!G || !Z.ready) return; const { gl, cv } = G, d = Math.min(2, devicePixelRatio || 1), W = cv.clientWidth, H = cv.clientHeight;
+  if (cv.width !== Math.round(W * d) || cv.height !== Math.round(H * d)) { cv.width = Math.round(W * d); cv.height = Math.round(H * d); }
+  gl.viewport(0, 0, cv.width, cv.height); gl.uniform2f(G.uV, cv.width, cv.height); gl.uniform3f(G.uZ, Z.tx * d, Z.ty * d, Z.side * Z.s * d); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
+function zTarget(s) { const zv = $('#zv'), W = zv.clientWidth, H = zv.clientHeight, side = W; Z.side = side;
+  Z.T = { s, tx: W / 2 - Z.f[0] * side * s, ty: H * .3 - Z.f[1] * side * s }; }
+function zLayout(anim = true) { zTarget(Z.T ? Z.T.s : 2.3); if (!anim) Object.assign(Z, Z.T); }
+function zLoop() { if (!Z.open) return; Z.raf = requestAnimationFrame(zLoop); const T = Z.T, k = .11;
+  Z.s += (T.s - Z.s) * k; Z.tx += (T.tx - Z.tx) * k; Z.ty += (T.ty - Z.ty) * k; glDraw(); zPinsMove(); }
+const zMap = (u, v) => [Z.tx + u * Z.side * Z.s, Z.ty + v * Z.side * Z.s];
+function zPins() { const sp = S.spot;
+  $('#zpins').innerHTML = SPOTS.map(s => { const on = s.id === sp;
+    const lab = on || s.n ? `<span class="bb" style="${on ? 'background:var(--jade-ink);color:#fff' : ''}">${s.n ? `<small style="${on ? 'color:#BFD9CE' : ''}">${s.n}</small>` : ''}${s.name.split(' · ')[0]}</span><span class="st" style="height:${on ? 18 : 10}px"></span>` : '';
+    return `<div class="pin ${s.c === 'you' ? 'you' : ''}" style="--c:${s.c === 'water' ? 'var(--water)' : 'var(--jade)'}">${lab}<span class="ds"></span></div>`; }).join('');
+  Z.pins = [...$('#zpins').children]; zPinsMove(); }
+function zPinsMove() { Z.pins.forEach((e, i) => { const [x, y] = zMap(SPOTS[i].x, SPOTS[i].y); e.style.left = x + 'px'; e.style.top = y + 'px'; }); }
+function openZoom(id, uv) { S.spot = id; const s = SPOTS.find(x => x.id === id); Z.f = uv ? [(uv[0] + s.x) / 2, (uv[1] + s.y) / 2] : [s.x, s.y];
+  const z = $('#zoom'); z.classList.add('on'); Z.open = true;
+  if (!Z.gl) Z.gl = glInit();
+  zTarget(1); Object.assign(Z, Z.T); zTarget(2.3);            // start from the whole block, then glide in
+  if (!Z.rain) { Z.rain = Rain($('#zrain'), (u, v) => zMap(u, v), () => Z.s, () => [.5, .5]); } else Z.rain.start();
+  Z.rain.size(); Z.rain.set(RAIN[S.t]);
+  zPins(); cancelAnimationFrame(Z.raf); zLoop(); zSheet(); }
+function closeZoom() { $('#zoom').classList.remove('on'); Z.open = false; cancelAnimationFrame(Z.raf); setTimeout(() => Z.rain && Z.rain.stop(), 350); }
+function zTap(e) { const b = $('#zv').getBoundingClientRect(); const x = e.clientX - b.left, y = e.clientY - b.top;
+  const u = (x - Z.tx) / (Z.side * Z.s), v = (y - Z.ty) / (Z.side * Z.s); const s = nearest(u, v); S.spot = s.id; Z.f = [s.x, s.y]; zTarget(2.3); zPins(); zSheet(); }
+function setT(i) { S.t = i; Z.rain && Z.rain.set(RAIN[i]); zSheet(); }
+function zSheet() { const s = SPOTS.find(x => x.id === S.spot), i = S.t, r = RAIN[i], rv = RIVER[i], d = depth(s, rv), d6 = depth(s, RIVER_MARK), L = lvlOf(r);
+  const tl = i === NOW ? '지금' : `${i - NOW}시간 뒤`;
+  // hourly chart
+  const W = 342, H = 120, bw = W / RAIN.length, mx = 35;
+  const bars = RAIN.map((m, k) => { const h = m / mx * (H - 34), x = k * bw + 4; const cur = k === i;
+    return `<rect x="${x}" y="${H - 20 - h}" width="${bw - 8}" height="${h}" rx="3" fill="${k > NOW ? 'url(#hatch)' : cur ? '#5E8FB8' : 'rgba(94,143,184,.32)'}" ${cur && k > NOW ? 'stroke="#5E8FB8" stroke-width="1.5"' : ''}/>
+      ${cur ? `<text x="${x + (bw - 8) / 2}" y="${H - 26 - h}" text-anchor="middle" font-family="Inter Tight" font-size="13" fill="#14202B">${m}</text>` : ''}
+      <text x="${x + (bw - 8) / 2}" y="${H - 4}" text-anchor="middle" font-family="Pretendard" font-size="10.5" fill="${cur ? '#14202B' : '#6B727B'}" font-weight="${cur ? 600 : 400}">${HOURS[k]}</text>`; }).join('');
+  const nowX = NOW * bw + bw - 2;
+  $('#zsheet').innerHTML = `<div class="grab"></div>
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px">
+      <div><p class="k-ey" style="color:var(--jade)">${s.n ? s.n + ' · ' : ''}${s.sub}</p><p style="margin-top:8px;font:600 24px/1.2 Pretendard;letter-spacing:-.02em">${s.name}</p></div>
+      <span class="pill" style="background:rgba(94,143,184,.14);color:#2F5878;flex:0 0 auto">${ico('drop', 14)} ${LVL[L]}</span>
+    </div>
+    <div style="display:flex;align-items:flex-end;justify-content:space-between;margin-top:18px">
+      <div><p class="k-ey" style="color:var(--meta)">${tl} 강수량</p><p class="num" style="font-size:72px;line-height:.9;margin-top:10px">${r}<span class="unit"> mm/시간</span></p></div>
+      <div style="text-align:right"><p class="k-ey" style="color:var(--meta)">오늘 쌓인 비</p><p class="num" style="font-size:30px;line-height:1;margin-top:10px">${cum(i)}<span class="unit"> mm</span></p></div>
+    </div>
+    <div class="lvl">${LVL.map((n, k) => `<div><i class="${k <= L ? 'on' : ''}" style="display:block;${k <= L ? `opacity:${.45 + k * .18}` : ''}"></i><span class="${k === L ? 'on' : ''}" style="display:block">${n}</span></div>`).join('')}</div>
+    <div class="chart"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
+      <defs><pattern id="hatch" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="2" fill="rgba(94,143,184,.42)"/></pattern></defs>
+      <line x1="${nowX}" y1="6" x2="${nowX}" y2="${H - 18}" stroke="#14202B" stroke-opacity=".25" stroke-dasharray="2 3"/>
+      <text x="${nowX - 4}" y="12" text-anchor="end" font-family="Pretendard" font-size="10" fill="#6B727B">지난 비</text><text x="${nowX + 4}" y="12" font-family="Pretendard" font-size="10" fill="#6B727B">예상</text>
+      ${bars}</svg></div>
+    <div class="seg">${[NOW, NOW + 1, NOW + 2, NOW + 3].map(k => `<button class="${k === i ? 'on' : ''}" onclick="setT(${k})">${k === NOW ? '지금' : '+' + (k - NOW) + '시간'}</button>`).join('')}</div>
+    <div class="kv">
+      <div><p>강 수위</p><p class="num">${rv.toFixed(1)}<span class="unit"> m</span></p><div class="gauge"><i style="width:${rv / 7 * 100}%"></i><b style="left:${RIVER_MARK / 7 * 100}%"></b></div><small>세로선 = 6.0 m (지도에 그린 높이)</small></div>
+      <div><p>이 자리 물 깊이</p><p class="num">${s.up ? '—' : d}<span class="unit">${s.up ? '' : ' cm'}</span></p><small>${s.up ? '3층 이상은 물이 닿지 않는 높이로 잡았어요.' : d6 ? `강 6.0 m일 때 약 ${d6} cm` : `강 6.0 m에서도 물이 닿지 않는 높이로 잡았어요`}</small></div>
+    </div>
+    <p style="margin-top:18px;font:500 15px/1.5 Pretendard;color:#3B4651">${s.say}</p>
+    <div style="display:flex;gap:8px;margin-top:18px">${s.id === 'road' || s.id === 'b103' ? `<button class="cta" onclick="closeZoom();startWalk('${s.id}')"><span>여기까지 한 번 걸어 보기</span><b>→</b></button>` : `<button class="cta" onclick="closeZoom();setTab('walk')"><span>갈 곳 보기</span><b>→</b></button>`}</div>
+    <p class="exm">지도의 다른 곳을 누르면 그쪽으로 옮겨 가요. 강수량·수위·깊이는 콘셉트 예시 시나리오예요. 지도 그림은 생성형 AI 콘셉트 이미지예요.</p>`; }
+
+/* ───────────── WALK (practice, always light) ───────────── */
+const ROUTES = {
+  road: { title: '큰길, 마른 땅까지', d: 115, min: 3, steps: [['101동 7층 현관', '엘리베이터 말고 계단으로', '0 m'], ['1층 공동현관', '신발 신고, 가방 하나', '20 m'], ['보도 턱 21 cm', '실제로 잰 높이 · 발을 높이', '60 m'], ['맨홀 뚜껑', '물에 잠기면 안 보여요 · 비켜서', '85 m'], ['큰길, 마른 땅', '물이 오기 전에 갈 곳', '115 m']] },
+  b103: { title: '103동 3층까지', d: 40, min: 1, steps: [['101동 7층 현관', '엘리베이터 말고 계단으로', '0 m'], ['1층 공동현관', '물이 이미 찼다면 건너지 말고', '20 m'], ['103동 계단', '가장 가까운 높은 건물', '35 m'], ['103동 3층', '물이 먼저 오면 갈 곳', '40 m']] } };
+VIEWS.walk = () => { const w = S.walk; if (w) return walkRun();
+  return `
+  <div class="pad" style="display:flex;justify-content:space-between;align-items:center"><span class="pill prac"><i></i>연습</span><span class="k-ey" style="color:var(--meta)">맑은 날에</span></div>
+  <div class="pad" style="margin-top:22px"><p class="h1">한 번 걸어 두면,<br>밤에도 발이 기억해요.</p><p class="bd" style="margin-top:10px">비가 오지 않는 날, 직접 시작해요. 연습은 소리가 나지 않아요.</p></div>
+  <div class="pad" style="margin-top:26px">
+    <button class="rt" onclick="startWalk('road')"><i>01</i><p>큰길, 마른 땅<small>물이 오기 전에 · 약 3분 예시</small></p><b class="d">115<span>m</span></b></button>
+    <button class="rt" onclick="startWalk('b103')"><i>02</i><p>103동 3층<small>물이 먼저 오면 · 약 1분 예시</small></p><b class="d">40<span>m</span></b></button>
+  </div>
+  <div class="pad" style="margin-top:24px"><div class="card" style="padding:18px">
+    <p class="k-ey" style="color:var(--jade)">걷기 어려우면</p>
+    <div style="display:flex;align-items:center;gap:12px;margin-top:10px"><div style="flex:0 0 120px">${VAN(120)}</div><p style="font:600 16px/1.4 Pretendard">나루 72가<br>정문 앞으로 와요.</p></div>
+    <button class="ghost" style="text-align:left;height:36px;margin-top:4px" onclick="openVan()">나루 72 등록하기 →</button>
+  </div></div>
+  ${S.walkDone ? `<p class="pad exm">마지막 연습 · ${S.walkDone}</p>` : ''}`; };
+function startWalk(id) { S.walk = { id, i: 0, t0: Date.now() }; S.tab = 'walk'; renderTab(); render(); tick(); }
+function walkRun() { const w = S.walk, R = ROUTES[w.id], done = w.i >= R.steps.length - 1;
+  const el = Math.floor((Date.now() - w.t0) / 1000);
+  return `
+  <div class="pad" style="display:flex;justify-content:space-between;align-items:center"><span class="pill prac"><i></i>연습 중</span><button class="k-ey" style="color:var(--meta)" onclick="S.walk=null;render()">그만하기</button></div>
+  <div class="pad" style="margin-top:18px;display:flex;justify-content:space-between;align-items:flex-end">
+    <div><p class="k-ey" style="color:var(--meta)">${R.title}</p><p class="big" id="tm" style="margin-top:12px;color:var(--jade-ink)">${Math.floor(el / 60)}:${String(el % 60).padStart(2, '0')}</p></div>
+    <p class="num" style="font-size:34px;line-height:1">${R.steps[w.i][2].replace(' m', '')}<span class="unit"> / ${R.d} m</span></p>
+  </div>
+  <div class="pad" style="margin-top:30px"><div class="vr">${R.steps.map((s, k) => `<div class="st ${k < w.i ? 'done' : k === w.i ? 'cur' : ''}"><p>${s[0]}<small>${s[1]}</small></p><span>${s[2]}</span></div>`).join('')}</div></div>
+  <div class="pad" style="margin-top:8px">${done ? `<button class="cta" onclick="finishWalk()"><span>도착했어요</span><b>✓</b></button>` : `<button class="cta" onclick="S.walk.i++;render()"><span>다음 지점에 왔어요</span><b>→</b></button>`}</div>`; }
+function tick() { if (!S.walk) return; const e = $('#tm'); if (e) { const el = Math.floor((Date.now() - S.walk.t0) / 1000); e.textContent = `${Math.floor(el / 60)}:${String(el % 60).padStart(2, '0')}`; } setTimeout(tick, 500); }
+function finishWalk() { const w = S.walk, R = ROUTES[w.id], el = Math.floor((Date.now() - w.t0) / 1000); S.walk = null;
+  S.walkDone = `${R.title} · ${Math.floor(el / 60)}분 ${el % 60}초`; renderTab();
+  overlay(`<div class="scr" style="background:var(--paper)">
+    <div class="pad"><span class="pill prac"><i></i>연습 끝</span></div>
+    <div class="pad" style="margin-top:28px"><p class="k-ey" style="color:var(--meta)">${R.title}</p><p class="big" style="margin-top:14px;color:var(--jade-ink)">${Math.floor(el / 60)}:${String(el % 60).padStart(2, '0')}</p>
+    <p class="h1" style="margin-top:26px">길을 한 번 걸어 뒀어요.</p><p class="bd" style="margin-top:10px">실제 알림이 오면 같은 순서로 안내해요. 계단 → 공동현관 → 보도 턱 → 큰길.</p></div>
+    <div class="pad" style="margin-top:30px"><div class="card" style="padding:16px 18px;display:flex;justify-content:space-between;align-items:center"><p style="font:600 15px/1.4 Pretendard">다음 연습 알림<br><small style="font-weight:400;color:var(--mute)">한 달 뒤, 맑은 날 낮에</small></p><span class="sw on" onclick="this.classList.toggle('on')"></span></div></div>
+    <div class="pad" style="margin-top:28px"><button class="cta" onclick="closeOv();setTab('home')"><span>홈으로</span><b>→</b></button></div></div>`); }
+
+/* ───────────── ALERTS ───────────── */
+VIEWS.alerts = () => `
+  <div class="pad"><p class="h1">알림</p><p class="bd" style="margin-top:8px">실제 알림은 무음이어도 울려요. 연습은 울리지 않아요.</p></div>
+  <div class="sec" style="margin-top:28px"><p class="k-ey">받은 알림 · 예시</p></div>
+  <div class="pad" style="margin-top:10px">
+    <button class="row" onclick="openZoom('home')"><span style="width:8px;height:8px;border-radius:4px;background:var(--water);flex:0 0 8px"></span><p style="flex:1">비가 강해지고 있어요<small>시간당 18 mm · 강 4.1 m · 22:00</small></p><span class="chev">${ico('chev', 18)}</span></button>
+    <button class="row" onclick="setTab('walk')"><span style="width:8px;height:8px;border-radius:4px;background:var(--jade);flex:0 0 8px"></span><p style="flex:1">맑은 날이에요, 한 번 걸어 볼까요?<small>연습 · 지난주 토요일 14:00</small></p><span class="chev">${ico('chev', 18)}</span></button>
+  </div>
+  <div class="sec" style="margin-top:30px"><p class="k-ey">시연 · 실제 알림은 이렇게 와요</p></div>
+  <div class="pad" style="margin-top:12px">
+    <button class="dark" style="position:relative;display:block;width:100%;text-align:left;border-radius:24px;padding:18px 18px 20px;overflow:hidden" onclick="liveFlow()">
+      <div class="glow red" style="left:-120px;top:-150px;width:340px;height:300px;opacity:.8"></div>
+      <span class="pill live" style="position:relative"><i></i>실제 알림 · 시연</span>
+      <p style="position:relative;margin-top:36px;font:600 22px/1.25 Pretendard">물이 오기 전에<br>큰길로 가요.</p>
+      <p style="position:relative;margin-top:8px;font:400 12px/1.4 Pretendard;color:rgba(255,255,255,.75)">어두운 화면, 빨간 빛. 물이 진짜일 때만. 눌러서 미리 보기 →</p>
+    </button>
+    <button class="card" style="display:block;width:100%;text-align:left;margin-top:10px;border-radius:24px;padding:18px" onclick="startWalk('road')">
+      <span class="pill prac"><i></i>연습</span>
+      <p style="margin-top:22px;font:600 22px/1.25 Pretendard">조용히, 밝은 화면.</p>
+      <p style="margin-top:8px;font:400 12px/1.4 Pretendard;color:var(--mute)">맑은 날, 직접 시작해요. →</p>
+    </button>
+  </div>`;
+function liveFlow(step = 0) { $('#dev').classList.add('dk'); const R = ROUTES.road;
+  const scr = [
+  () => `<div class="scr dark" style="padding-bottom:0;overflow:hidden"><div class="glow red"></div>
+    <div class="hdr" style="position:relative">${BK('closeOv()')}<span class="pill live"><i></i>실제 알림 · 호우 · 시연</span></div>
+    <div style="position:absolute;left:24px;right:24px;top:42%"><p class="k-ey" style="color:rgba(255,255,255,.82)">지금 할 일</p>
+    <p style="margin-top:10px;font:600 32px/1.22 Pretendard;letter-spacing:-.02em">물이 오기 전에<br>큰길로 가요.</p>
+    <div class="hr"><span class="a"></span><span class="g" style="left:66.67%;right:0"></span><b class="s"></b><b style="left:33.33%"></b><b style="left:66.67%"></b><b class="e"></b>
+      <p><span style="left:0;transform:none">나</span><span style="left:33.33%">보도 턱 21 cm</span><span style="left:66.67%">맨홀</span><span style="right:0;left:auto;transform:none;color:#BFD9CE">큰길</span></p></div></div>
+    <div class="sheet"><div class="in" style="display:flex;align-items:last baseline;justify-content:space-between"><p class="num" style="font-size:88px;line-height:.86">115<span class="unit" style="color:rgba(255,255,255,.62)"> m</span></p>
+      <div style="text-align:right"><p class="k-ey" style="color:rgba(255,255,255,.62)">물이 오기까지 · 예시</p><p class="num" style="font-size:34px;line-height:1;margin-top:8px">8<span class="unit" style="color:rgba(255,255,255,.62)"> 분</span></p></div></div>
+      <p class="in" style="margin:20px 0 18px;font:500 15px/1.4 Pretendard;color:rgba(255,255,255,.82)">물이 이미 찼다면? <span style="color:#BFD9CE">103동 3층으로 올라가요</span></p>
+      <button class="cta wh" onclick="liveFlow(1)"><span>길 안내 시작</span><b>→</b></button>
+      <button class="ghost" style="color:rgba(255,255,255,.75);margin-top:4px" onclick="liveFlow(2)">걷기 어려워요 · 나루 72</button></div></div>`,
+  () => `<div class="scr dark" style="padding-bottom:0;overflow:hidden"><div class="glow red" style="opacity:.55"></div>
+    <div class="hdr" style="position:relative">${BK('closeOv()')}<span class="pill live"><i></i>가는 중 · 시연</span></div>
+    <div class="pad" style="position:relative;margin-top:30px"><p class="k-ey" style="color:rgba(255,255,255,.7)">다음</p><p style="margin-top:10px;font:600 32px/1.22 Pretendard">보도 턱 21 cm,<br>발을 높이 들어요.</p></div>
+    <div class="pad" style="position:relative;margin-top:28px"><div class="vr" style="--paper:#0B0D10">${R.steps.map((s, k) => `<div class="st ${k < 2 ? 'done' : k === 2 ? 'cur' : ''}" style="${k < 2 ? 'opacity:.5' : ''}"><p style="color:#fff">${s[0]}<small style="color:rgba(255,255,255,.6)">${s[1]}</small></p><span style="color:rgba(255,255,255,.6)">${s[2]}</span></div>`).join('')}</div></div>
+    <div class="sheet"><div class="in" style="display:flex;justify-content:space-between;align-items:last baseline"><p class="num" style="font-size:64px;line-height:.9">55<span class="unit" style="color:rgba(255,255,255,.62)"> m 남음</span></p><p class="k-ey" style="color:rgba(255,255,255,.62)">예시</p></div>
+      <button class="cta wh" style="margin-top:18px" onclick="liveFlow(3)"><span>도착했어요</span><b>✓</b></button></div></div>`,
+  () => `<div class="scr dark" style="padding-bottom:0;overflow:hidden"><div class="glow red" style="opacity:.6"></div>
+    <div class="hdr" style="position:relative">${BK('liveFlow(0)')}<span class="pill live"><i></i>나루 72 · 시연</span></div>
+    <div class="pad" style="position:relative;margin-top:24px">${VAN(300, true)}</div>
+    <div class="pad" style="position:relative;margin-top:18px"><p style="font:600 30px/1.25 Pretendard">나루 72가 배정됐어요.<br>정문에서 기다려요.</p>
+      <div style="display:flex;gap:28px;margin-top:24px"><div><p class="k-ey" style="color:rgba(255,255,255,.62)">도착까지</p><p class="num" style="font-size:44px;margin-top:8px">6<span class="unit" style="color:rgba(255,255,255,.62)"> 분</span></p></div><div><p class="k-ey" style="color:rgba(255,255,255,.62)">정문까지</p><p class="num" style="font-size:44px;margin-top:8px">30<span class="unit" style="color:rgba(255,255,255,.62)"> m</span></p></div></div>
+      <p class="bd" style="margin-top:16px">경사판 준비 · 휠체어 자리를 맡아 뒀어요. 숫자는 예시예요.</p></div>
+    <div class="sheet"><button class="cta wh" onclick="liveFlow(4)"><span>정문에 왔어요</span><b>→</b></button></div></div>`,
+  () => `<div class="scr dark" style="padding-bottom:0;overflow:hidden"><div class="glow jade"></div>
+    <div class="hdr" style="position:relative"><span></span><span class="pill live" style="background:rgba(156,195,179,.18)"><i style="background:var(--celadon)"></i>도착 · 시연</span></div>
+    <div style="position:absolute;left:24px;right:24px;top:30%"><p class="k-ey" style="color:rgba(255,255,255,.7)">큰길, 마른 땅</p><p style="margin-top:12px;font:600 34px/1.22 Pretendard">도착했어요.</p>
+    <p class="bd" style="margin-top:12px">여기서 다음 안내를 기다려요. 물이 빠졌다는 알림이 오기 전엔 집으로 돌아가지 않아요.</p></div>
+    <div class="sheet"><button class="cta wh" onclick="closeOv()"><span>시연 끝내기</span><b>✓</b></button></div></div>`,
+  () => `<div class="scr dark" style="padding-bottom:0;overflow:hidden"><div class="glow jade"></div>
+    <div class="hdr" style="position:relative"><span></span><span class="pill live" style="background:rgba(156,195,179,.18)"><i style="background:var(--celadon)"></i>나루 72 탑승 · 시연</span></div>
+    <div class="pad" style="position:relative;margin-top:30px">${VAN(300, true)}</div>
+    <div class="pad" style="position:relative;margin-top:18px"><p style="font:600 32px/1.22 Pretendard">나루 72에 탔어요.</p>
+      <div style="display:flex;gap:28px;margin-top:22px"><div><p class="k-ey" style="color:rgba(255,255,255,.62)">가는 곳</p><p style="font:600 20px/1.2 Pretendard;margin-top:10px">큰길 115 m</p></div><div><p class="k-ey" style="color:rgba(255,255,255,.62)">내 자리</p><p class="num" style="font-size:30px;margin-top:6px">W1</p></div></div></div>
+    <div class="sheet"><button class="cta wh" onclick="closeOv()"><span>시연 끝내기</span><b>✓</b></button></div></div>`];
+  overlay(scr[step]()); }
+
+/* ───────────── ME ───────────── */
+VIEWS.me = () => `
+  <div class="pad"><p class="h1">나</p></div>
+  <div class="pad" style="margin-top:18px"><div class="card" style="padding:8px">
+    <div style="height:120px;border-radius:13px;background:url(place-101.jpg) 50% 34%/cover"></div>
+    <div style="padding:14px 10px 8px;display:flex;justify-content:space-between;align-items:flex-end"><div><p style="font:600 17px/1.2 Pretendard">강변아파트 · 101동</p><p style="margin-top:6px;font:400 12px/1 Pretendard;color:var(--mute)">우리 집 · 위치로 찾았어요</p></div><p class="num" style="font-size:40px;line-height:.9;color:var(--jade-ink)">7<span class="unit"> 층</span></p></div>
+  </div></div>
+  <div class="pad" style="margin-top:22px">
+    <div class="row"><p>실제 알림<small>무음이어도 울려요</small></p><span class="sw ${S.alertsOn ? 'on' : ''}" onclick="S.alertsOn=!S.alertsOn;this.classList.toggle('on')"></span></div>
+    <div class="row"><p>밤에도 깨우기<small>잠든 시간에도 강을 지켜봐요</small></p><span class="sw ${S.nightOn ? 'on' : ''}" onclick="S.nightOn=!S.nightOn;this.classList.toggle('on')"></span></div>
+    <button class="row" onclick="openVan()"><p>나루 72<small>${S.van ? '등록됨 · 정문 앞 30 m' : '걷기 어려우면 정문 앞으로 와요'}</small></p><span class="chev">${ico('chev', 18)}</span></button>
+    <button class="row" onclick="setTab('walk')"><p>한 번 걸어 보기<small>${S.walkDone || '아직 안 걸어 봤어요'}</small></p><span class="chev">${ico('chev', 18)}</span></button>
+    <button class="row" onclick="openZoom('home')"><p>강수량 · 지도<small>지도를 눌러 동네 비와 강 수위 보기</small></p><span class="chev">${ico('chev', 18)}</span></button>
+  </div>
+  <p class="pad exm" style="margin-top:20px">NARU · 물보다 먼저 — 졸업전시 콘셉트 앱이에요. 장소·거리·수위·강수량·시간은 예시이고, 보도 턱 21 cm만 실제로 잰 값이에요. 지도와 단지 사진은 생성형 AI 콘셉트 이미지예요.</p>`;
+function openVan() { overlay(`<div class="scr" style="background:var(--paper)">
+  <div class="hdr">${BK('closeOv()')}<span class="k-ey" style="color:var(--meta)">나루 72</span></div>
+  <div class="pad" style="margin-top:14px"><p class="h1">걷기 어려우면,<br>나루 72가 와요.</p><p class="bd" style="margin-top:10px">물이 오기 전에 정문 앞으로 와서, 큰길까지 함께 가요.</p></div>
+  <div class="pad" style="margin-top:20px"><div class="card" style="padding:8px 8px 14px"><div style="height:170px;border-radius:13px;background:#C9CACB url(naru72.jpg) 48% 62%/cover"></div><p class="cap" style="margin:8px 8px 0;font:400 11px/1.3 Pretendard;color:var(--mute)">나루 72 시제품 · 3D 프린트 모형</p><div style="padding:10px 8px 0">${VAN(330)}</div>
+    <div style="display:flex;justify-content:space-between;margin-top:10px;padding:12px 4px 0;border-top:1px solid var(--hair)">${[['좌석', '12'], ['휠체어', '2'], ['동행', '1']].map(([a, b]) => `<div><p class="k-ey" style="color:var(--meta)">${a}</p><p class="num" style="font-size:28px;margin-top:6px">${b}</p></div>`).join('')}</div></div></div>
+  <div class="pad" style="margin-top:14px"><div class="row" style="border-top:0"><p>휠체어를 써요<small>경사판을 내리고 자리를 맡아 둬요</small></p><span class="sw ${S.wheel ? 'on' : ''}" onclick="S.wheel=!S.wheel;this.classList.toggle('on')"></span></div>
+    <div class="row"><p>타는 곳<small>101동 정문 · 30 m</small></p><span class="chev">${ico('chev', 18)}</span></div></div>
+  <div class="pad" style="margin-top:16px"><button class="cta" onclick="S.van=true;closeOv();toast('나루 72에 등록했어요','실제 알림이 오면 정문 앞으로 와요 · 시연');render()"><span>${S.van ? '등록돼 있어요' : '나루 72에 등록하기'}</span><b>→</b></button></div>
+  <p class="pad exm">좌석 수·거리는 예시예요.</p></div>`); }
+
+/* ───────────── overlay / toast ───────────── */
+function overlay(h) { const o = $('#ov'); o.innerHTML = h; requestAnimationFrame(() => o.classList.add('on')); }
+function closeOv() { $('#ov').classList.remove('on'); $('#dev').classList.remove('dk'); setTimeout(() => { if (!$('#ov').classList.contains('on')) $('#ov').innerHTML = ''; }, 400); }
+function toast(t, s) { const e = $('#toast'); e.innerHTML = `<div class="ap">${WM(26, '#22473B', 3)}</div><p>${t}<small>${s}</small></p>`; e.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => e.classList.remove('on'), 3200); }
+
+/* ───────────── leaflet QR arrival ───────────── */
+function leafletWelcome() { overlay(`<div class="scr" style="background:var(--paper)">
+  <div class="hdr"><span></span><button class="k-ey" style="color:var(--meta)" onclick="closeOv()">건너뛰기</button></div>
+  <div class="pad" style="margin-top:10px"><p class="k-ey" style="color:var(--jade)">MANUAL NO. 01 · 리플렛의 길</p><p class="h1" style="margin-top:14px">맑은 날,<br>한 번 걸어 보기.</p><p class="bd" style="margin-top:12px">리플렛에 그린 길을 그대로 따라가요. 101동에서 큰길까지 115 m, 약 3분이에요(예시).</p></div>
+  <div class="pad" style="margin-top:22px"><div class="card" style="padding:14px 18px 6px">${ROUTES.road.steps.map((s, k) => `<div class="rt" style="${k ? '' : 'border-top:0'}"><i>${String(k + 1).padStart(2, '0')}</i><p style="font-size:15px">${s[0]}<small>${s[1]}</small></p><b class="d" style="font-size:20px">${s[2].replace(' m', '')}<span>m</span></b></div>`).join('')}</div></div>
+  <div class="pad" style="margin-top:20px"><button class="cta" onclick="closeOv();startWalk('road')"><span>지금 걸어 보기</span><b>→</b></button><button class="ghost" style="margin-top:6px" onclick="closeOv()">먼저 지도 보기</button></div></div>`); }
+
+/* ───────────── boot ───────────── */
+fit(); renderTab();
+const q = new URLSearchParams(location.search), s0 = q.get('s');
+if (['walk', 'alerts', 'me'].includes(s0)) S.tab = s0;
+renderTab(); render();
+$('#zclose').onclick = closeZoom;
+$('#zv').addEventListener('click', zTap);
+const quick = q.has('nolaunch') || s0;
+setTimeout(() => { $('#launch').classList.add('off');
+  if (q.get("from") === "leaflet" || (!s0 && !q.has("nolaunch") && !localStorage.getItem("naru-seen"))) { leafletWelcome(); try { localStorage.setItem("naru-seen", "1"); } catch (e) {} }
+  if (s0 === 'zoom') { if (q.get('t')) S.t = +q.get('t'); openZoom(q.get('p') || 'park'); }
+  if (s0 === 'walkrun') { startWalk(q.get('p') || 'road'); S.walk.i = +(q.get('i') || 2); S.walk.t0 = Date.now() - 74000; render(); }
+  if (s0 === 'done') { startWalk('road'); S.walk.i = 4; S.walk.t0 = Date.now() - 172000; finishWalk(); }
+  if (s0 === 'van') openVan();
+  if (s0 === 'live') { S.tab = 'alerts'; renderTab(); render(); liveFlow(+(q.get('step') || 0)); }
+}, quick ? 0 : 1500);
+if (quick) $('#launch').style.transition = 'none';
 </script>
 </body>
 </html>
